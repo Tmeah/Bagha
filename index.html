@@ -111,8 +111,9 @@ input.name:focus{border-color:var(--green);outline:none}
 .sbar{display:flex;flex-direction:column;align-items:center;gap:4px;height:84px;justify-content:flex-end}
 .sbar i{display:block;width:14px;border-radius:6px;background:var(--line)}
 .sbar b{font-size:11px;color:var(--mute)}
-.cta{position:sticky;bottom:calc(14px + env(safe-area-inset-bottom));z-index:3;box-shadow:0 0 0 10px var(--bg)}
-body.tabs-on .cta{bottom:calc(86px + env(safe-area-inset-bottom))}
+.cta,.ctabar{position:fixed;left:50%;transform:translateX(-50%);width:calc(min(480px, 100vw) - 36px);bottom:calc(14px + env(safe-area-inset-bottom));z-index:5;margin:0}
+.cta{box-shadow:0 0 0 10px var(--bg)}
+body.tabs-on .cta,body.tabs-on .ctabar{bottom:calc(86px + env(safe-area-inset-bottom))}
 .chatlog{display:flex;flex-direction:column;gap:10px}
 .msg{display:flex;gap:8px;align-items:flex-start;max-width:88%;padding:10px 14px;border-radius:20px;animation:drop .35s ease-out}
 .msg.them{background:#fff;align-self:flex-start;border-bottom-left-radius:6px}
@@ -131,7 +132,7 @@ body.tabs-on .cta{bottom:calc(86px + env(safe-area-inset-bottom))}
 .step.locked .sdot{background:#EDF1EE;color:#9AA9A1}
 .step.locked .stitle{color:var(--mute)}
 .stitle{font-weight:900;font-size:16px}
-.ctabar{position:sticky;bottom:0;z-index:3;margin-top:auto;display:flex;flex-direction:column;gap:10px;padding:10px 0 calc(14px + env(safe-area-inset-bottom));background:var(--bg);box-shadow:none}
+.ctabar{display:flex;flex-direction:column;gap:10px;background:var(--bg);box-shadow:0 0 0 10px var(--bg)}
 .toast{position:fixed;left:50%;bottom:88px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:999px;font-weight:800;font-size:14px;z-index:5}
 </style>
 <main id="app" aria-live="polite"><p class="mute">Loading Bagha…</p></main>
@@ -753,12 +754,15 @@ function render() {
   if (!S && !['meet', 'who', 'age', 'name'].includes(view)) view = 'meet';
   const fn = V[view] || V.home;
   app.innerHTML = fn();
+  app.classList.toggle('has-cta', !!app.querySelector('.cta'));
+  app.classList.toggle('has-bar', !!app.querySelector('.ctabar'));
   if (view === 'studio' && !OWNER) view = 'home';
   document.getElementById('t-studio').hidden = !OWNER;
   const showTabs = ['home', 'path', 'studio', 'league', 'test', 'streak', 'feedback'].includes(view);
   tabs.style.display = showTabs ? '' : 'none';
   document.body.classList.toggle('tabs-on', showTabs);
-  app.style.paddingBottom = showTabs ? '96px' : '24px';
+  const extra = app.querySelector('.ctabar') ? 150 : app.querySelector('.cta') ? 90 : 0; // room to scroll past the pinned buttons
+  app.style.paddingBottom = `calc(${(showTabs ? 96 : 24) + extra}px + env(safe-area-inset-bottom))`;
   for (const b of tabs.querySelectorAll('button')) b.classList.toggle('on', b.dataset.v === (view === 'streak' ? 'home' : view));
 }
 

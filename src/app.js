@@ -64,6 +64,9 @@ let gate = { a: 0, b: 0, typed: '', next: null, until: 0 };
 let confirmDlg = null;
 let editId = null;
 let pendingNotify = false;
+let wiggle = false;
+let reviewPick = null;
+let obFrom = null;
 
 const app = document.getElementById('app');
 const tabs = document.getElementById('tabs');
@@ -95,7 +98,9 @@ const hearBtn = (id, label, slow, cls) =>
 function toast(msg) {
   const t = document.createElement('div');
   t.className = 'toast';
+  t.setAttribute('role', 'status');
   t.textContent = msg;
+  for (const old of document.querySelectorAll('.toast')) old.remove();
   document.body.appendChild(t);
   setTimeout(() => t.remove(), 2400);
 }
@@ -191,6 +196,20 @@ function go(v) {
   view = v;
   render();
   window.scrollTo(0, 0);
+  // Move VoiceOver to the new screen's heading instead of re-reading the whole page.
+  const h = app.querySelector('h1, h2');
+  if (h) {
+    h.setAttribute('tabindex', '-1');
+    h.focus({ preventScroll: true });
+  }
+}
+
+// Grown-up gate: a times-table sum with a two-digit answer (e.g. 7 × 13).
+// Single-digit addition is too easy for the 5–8 year olds this app is for.
+function newGateSum() {
+  gate.a = 3 + Math.floor(Math.random() * 7);
+  gate.b = 12 + Math.floor(Math.random() * 8);
+  gate.typed = '';
 }
 
 function gated(nextView) {
@@ -198,15 +217,14 @@ function gated(nextView) {
     go(nextView);
     return;
   }
-  gate.a = 2 + Math.floor(Math.random() * 8);
-  gate.b = 2 + Math.floor(Math.random() * 8);
-  gate.typed = '';
+  newGateSum();
   gate.next = nextView;
+  gate.from = view;
   go('gate');
 }
 
 function askConfirm(opts) {
-  confirmDlg = opts;
+  confirmDlg = Object.assign({ back: view }, opts);
   go('confirm');
 }
 
@@ -350,7 +368,7 @@ V.path = () => {
             st === 'done'
               ? `<button class="chip" data-act="replay" data-v="${n}" style="flex:none">Practise</button>`
               : st === 'now'
-                ? `<button class="btn yellow" data-act="go" data-v="intro" style="min-height:42px;padding:6px 20px;font-size:16px;width:auto;flex:none">Start</button>`
+                ? `<button class="btn yellow" data-act="go" data-v="intro" style="min-height:44px;padding:6px 20px;font-size:16px;width:auto;flex:none">Start</button>`
                 : st === 'wait'
                   ? `<span class="label" style="color:var(--rust)">TOMORROW</span>`
                   : '';
@@ -368,12 +386,12 @@ V.path = () => {
   const end = finished
     ? `<div class="card col center" style="background:#0B7A55;color:#fff">
         <p class="big" style="font-size:26px">Path complete</p>
-        <p style="font-weight:700;font-size:14px">You’ve learned every phrase in this track. Review in the Phrasebook, or wait for the family to add a new unit with a native speaker.</p>
+        <p style="font-weight:700;font-size:14px">You’ve learned every phrase in this track. Keep reviewing to keep Bagha happy — new units arrive in app updates.</p>
         <button class="btn yellow" data-act="go" data-v="phrases" style="margin-top:6px">Open phrasebook</button>
       </div>`
     : `<div class="card col center" style="border:2px dashed var(--line);background:transparent;box-shadow:none">
-        <p style="font-weight:900">This is everything in Bagha for now</p>
-        <p class="mute" style="font-size:14px">New units need a native speaker. See CONTENT.md in the family repo.</p>
+        <p style="font-weight:900">More units are on the way</p>
+        <p class="mute" style="font-size:14px">Every new phrase is recorded by a native Sylheti speaker before it’s added, so new units arrive in app updates.</p>
       </div>`;
   return `<div class="card row" style="gap:14px">
       <span class="lpet" style="width:84px;height:84px;background:var(--mint)"><img src="${IMG(doneN ? 'happy' : 'ready')}" alt="" style="width:74px"></span>
@@ -387,7 +405,13 @@ V.path = () => {
 V.intro = () => {
   const c = cur();
   const finished = pathDone();
-  const les = finished ? { t: 'Review with Bagha', kind: 'review', ids: learnedIdsOf(S).slice(0, 4), unit: 0 } : nextLesson();
+  if (finished && (!reviewPick || reviewPick.who !== S.id)) {
+    // Pick the review phrases once, so the lesson uses the same ones listed here.
+    const learned = learnedIdsOf(S);
+    const n = Math.max(2, Math.min(agePlan(S.age, S.track).quizLimit, learned.length));
+    reviewPick = { who: S.id, ids: shuffle(learned).slice(0, n) };
+  }
+  const les = finished ? { t: 'Review with Bagha', kind: 'review', ids: reviewPick.ids, unit: 0 } : nextLesson();
   const sad = c.missed >= 2 || c.happy < 45;
   const ids = les.kind === 'chat' ? [...new Set(les.lines.filter((l) => l[0] === 'you').map((l) => l[1]))] : les.ids;
   return `
@@ -435,8 +459,9 @@ const homeScore = (c) => {
   const bars = [6, 5, 4, 3, 2, 1, 0]
     .map((i) => {
       const x = main(c.t - i);
-      const h = x ? Math.max(12, Math.round((x.sc / x.of) * 100)) : 8;
-      return `<span class="sbar"><i style="height:${h}%;background:${x ? (x.sc === x.of ? 'var(--green)' : x.sc >= x.of / 2 ? 'var(--orange)' : 'var(--red)') : 'var(--line)'}"></i><b>${esc(new Date((c.t - i) * 864e5).toLocaleDateString('en-GB', { weekday: 'narrow', timeZone: 'UTC' }))}</b></span>`;
+      // Pixel height inside a 62px track so a full-marks bar never covers its day letter.
+      const h = x ? Math.max(8, Math.round((x.sc / x.of) * 62)) : 6;
+      return `<span class="sbar"><i style="height:${h}px;background:${x ? (x.sc === x.of ? 'var(--green)' : x.sc >= x.of / 2 ? 'var(--orange)' : 'var(--red)') : 'var(--line)'}"></i><b>${esc(new Date((c.t - i) * 864e5).toLocaleDateString('en-GB', { weekday: 'narrow', timeZone: 'UTC' }))}</b></span>`;
     })
     .join('');
   return `<button class="card row" data-act="go" data-v="streak" style="border:0;text-align:left;width:100%;gap:14px;align-items:stretch">
@@ -463,7 +488,7 @@ V.home = () => {
       .join('')}<span style="margin-left:6px">Switch</span></button>
     <button class="chip" data-act="settings" aria-label="Settings" style="background:#fff;width:44px;padding:0;font-size:20px">⚙</button>
   </span></div>
-  <button class="pet" data-act="pettap" aria-label="Bagha" style="border:0;padding:0;width:200px;height:200px"><img src="${IMG(pickFace(m.img, seed))}" alt="Bagha: ${esc(m.t)}" style="width:162px"></button>
+  <button class="pet ${wiggle ? 'wiggle' : ''}" data-act="pettap" aria-label="Pat Bagha. ${esc(m.t)}" style="border:0;padding:0;width:200px;height:200px"><img src="${IMG(pickFace(wiggle ? (c.doneToday || c.happy >= 70 ? 'cheer' : m.img) : m.img, seed))}" alt="" style="width:162px"></button>
   <div class="col center" style="gap:2px"><h2 style="font-size:26px">${esc(m.t)}</h2><p class="mute">${esc(m.m)}</p></div>
   ${
     c.doneToday
@@ -503,7 +528,7 @@ V.home = () => {
   <button class="btn yellow" data-act="go" data-v="intro">${c.missed >= 2 ? 'Cheer him up' : 'Start lesson'}</button>`
   }
   ${homeScore(c)}
-  ${c.missed >= 2 ? `<div class="warn">Today's nudge would say: “${esc(m.t)}. ${esc(m.m)}”</div>` : ''}
+  ${ALL.dev && c.missed >= 2 ? `<div class="warn">Demo: today’s nudge would say “${esc(m.t)}. ${esc(m.m)}”</div>` : ''}
   <div class="card">
     <div class="row between"><span class="label">HAPPINESS</span><span class="big" style="font-size:22px;color:${c.happy >= 70 ? '#2E8A62' : c.happy >= 45 ? '#9A6B00' : c.happy >= 25 ? '#B34E00' : '#5B7590'}">${c.happy}% · ${moodName(c.happy)}</span></div>
     <div class="bar" style="margin-top:8px"><i style="width:${c.happy}%;background:${moodColor(c.happy)}"></i></div>
@@ -602,7 +627,7 @@ V.lesson = () => {
     const past = L.steps.slice(0, L.i).filter((x) => x.k === 'chat');
     const bub = (x) =>
       x.who === 'them'
-        ? `<div class="msg them"><span class="ava" style="width:34px;height:34px;font-size:15px;background:#7A4FD0">${esc(C.who.charAt(0))}</span><div><p class="rom" style="font-size:21px">${esc(sayOf(x.id))}</p><p class="mute" style="font-size:13px">${esc(enOf(x.id))}</p></div>${hasAudio(x.id) ? `<button class="x" data-act="play" data-v="${x.id}" aria-label="Play" style="background:#fff">🔊</button>` : ''}</div>`
+        ? `<div class="msg them"><span class="ava" style="width:34px;height:34px;font-size:15px;background:#7A4FD0">${esc(C.who.charAt(0))}</span><div><p class="rom" style="font-size:21px">${esc(sayOf(x.id))}</p><p class="mute" style="font-size:13px">${esc(enOf(x.id))}</p></div>${hasAudio(x.id) ? `<button class="x play" data-act="play" data-v="${x.id}" aria-label="Hear ${esc(C.who)} say it">${wave}</button>` : ''}</div>`
         : `<div class="msg you"><div><p class="rom" style="font-size:21px;color:#fff">${esc(sayOf(x.id))}</p><p style="font-size:13px;color:#E3F4EC">${esc(enOf(x.id))}</p></div></div>`;
     const log = past.map((x) => bub(x)).join('');
     if (st.who === 'them')
@@ -611,7 +636,7 @@ V.lesson = () => {
         `
       <p class="label" style="color:var(--green)">CONVERSATION WITH ${esc(C.who.toUpperCase())}</p>
       <div class="chatlog">${log}${bub(st)}</div>
-      <p class="mute" style="text-align:center;font-size:14px">${esc(C.who)} says this. Tap 🔊 to hear it.</p>
+      <p class="mute" style="text-align:center;font-size:14px">${esc(C.who)} says this.${hasAudio(st.id) ? ' Tap the speaker to hear it.' : ''}</p>
       ${nextBtn(true)}`
       );
     const opts = st.opts
@@ -728,7 +753,7 @@ V.course = () => {
   </div>
   <div class="card col" style="background:#0B7A55;color:#fff">
     <p class="big" style="font-size:24px">What now?</p>
-    <p style="font-weight:700">New units need a native speaker — the family adds them when they’re ready. Until then, review your phrases each day to keep Bagha happy.</p>
+    <p style="font-weight:700">New units are recorded by a native speaker and arrive in app updates. Until then, a quick daily review keeps your streak going and Bagha happy.</p>
   </div>
   <div class="ctabar">
     <button class="btn yellow" data-act="go" data-v="phrases">Open phrasebook</button>
@@ -797,7 +822,7 @@ V.phrases = () => {
         <div class="col" style="gap:2px;flex:1"><p class="rom" style="font-size:22px">${esc(sayOf(id))}</p>
         <p style="font-weight:800">${esc(enOf(id))}</p>
         <p class="mute" style="font-size:12px">${esc(PH[id].when)}</p></div>
-        <button class="btn small ghost" data-act="play" data-v="${id}" ${hasAudio(id) ? '' : 'disabled'} aria-label="Play">▶</button>
+        <button class="btn small ghost" data-act="play" data-v="${id}" ${hasAudio(id) ? '' : 'disabled'} aria-label="Play “${esc(enOf(id))}”">▶</button>
       </div>`
         )
         .join('')}</div>`
@@ -880,10 +905,10 @@ V.settings = () => {
   <div class="row"><button class="x" data-act="go" data-v="home" aria-label="Back">${backSvg()}</button><h1 style="font-size:30px">Settings</h1></div>
   <p class="mute">A grown-up area. Reminders, sound, and learners.</p>
   <div class="card col" style="gap:0;padding:8px 10px">
-    <div class="srow"><span>Daily reminder</span><button class="toggle ${set.reminderOn ? 'on' : ''}" data-act="togglerem" aria-pressed="${set.reminderOn}"><i></i></button></div>
+    <div class="srow"><span>Daily reminder</span><button class="toggle ${set.reminderOn ? 'on' : ''}" data-act="togglerem" role="switch" aria-checked="${!!set.reminderOn}" aria-label="Daily reminder"><i></i></button></div>
     <div class="srow" style="${set.reminderOn ? '' : 'opacity:.45'}"><label for="stime">Time</label><input type="time" id="stime" value="${time}" style="width:auto" ${set.reminderOn ? '' : 'disabled'}></div>
     <p class="mute" style="font-size:13px;padding:0 6px 10px">${set.reminderOn ? 'Bagha nudges at ' + reminderLabel(set, S.track) + '.' : 'Reminders are off.'}</p>
-    <div class="srow"><span>Lesson sound</span><button class="toggle ${set.sound !== false ? 'on' : ''}" data-act="togglesound" aria-pressed="${set.sound !== false}"><i></i></button></div>
+    <div class="srow"><span>Lesson sound</span><button class="toggle ${set.sound !== false ? 'on' : ''}" data-act="togglesound" role="switch" aria-checked="${set.sound !== false}" aria-label="Lesson sound"><i></i></button></div>
   </div>
   <span class="label">LEARNERS</span>
   <div class="col">${ALL.profiles
@@ -956,8 +981,10 @@ V.support = () => `
     <p>A grown-up can set the time in Settings. If nothing arrives, check iOS Settings → Bagha → Notifications.</p>
     <h2>Several people on one iPhone</h2>
     <p>Use Switch on the home screen. The family league only uses learners on this device.</p>
+    <h2>Where progress lives</h2>
+    <p>Progress is saved on this iPhone, not in an account. Deleting Bagha deletes everyone’s progress.</p>
     <h2>Something’s wrong</h2>
-    <p>Tell the family member who put Bagha on this phone. You can also send a WhatsApp note — a grown-up has to unlock it.</p>
+    <p>Send us a note with the button below (it opens WhatsApp with your message ready), or use the support link on Bagha’s App Store page.</p>
   </div>
   <button class="btn yellow" data-act="feedbackgate">Send feedback</button>`;
 
@@ -979,21 +1006,21 @@ V.about = () => `
   </div>`;
 
 V.gate = () => {
-  if (!gate.a) {
-    gate.a = 2 + Math.floor(Math.random() * 8);
-    gate.b = 2 + Math.floor(Math.random() * 8);
-  }
+  if (!gate.a) newGateSum();
+  const back = gate.from && gate.from !== 'gate' ? gate.from : 'home';
   return `
-  <div class="row"><button class="x" data-act="go" data-v="home" aria-label="Back">${backSvg()}</button><h1 style="font-size:28px">Grown-ups only</h1></div>
+  <div class="row"><button class="x" data-act="go" data-v="${back}" aria-label="Back">${backSvg()}</button><h1 style="font-size:28px">Grown-ups only</h1></div>
   <div class="col center">
     <div class="pet" style="width:150px;height:150px"><img src="${IMG('wink')}" alt="" style="width:124px"></div>
     <p class="bubble">Ask a grown-up</p>
-    <h2 style="font-size:34px">${gate.a} + ${gate.b} = ?</h2>
+    <h2 style="font-size:34px" aria-label="What is ${gate.a} times ${gate.b}?">${gate.a} × ${gate.b} = ?</h2>
     <p class="mute">This keeps Settings and WhatsApp away from little fingers.</p>
   </div>
-  <div class="card col center"><p class="big" style="font-size:40px;min-height:48px">${esc(gate.typed) || ' '}</p></div>
+  <div class="card col center"><p class="big" style="font-size:40px;min-height:48px" aria-live="polite">${esc(gate.typed) || ' '}</p></div>
   <div class="keys">
-    ${[1, 2, 3, 4, 5, 6, 7, 8, 9, '⌫', 0, 'OK'].map((k) => `<button class="key" data-act="gatekey" data-v="${k}">${k}</button>`).join('')}
+    ${[1, 2, 3, 4, 5, 6, 7, 8, 9, '⌫', 0, 'OK']
+      .map((k) => `<button class="key" data-act="gatekey" data-v="${k}"${k === '⌫' ? ' aria-label="Delete"' : ''}>${k}</button>`)
+      .join('')}
   </div>`;
 };
 
@@ -1069,7 +1096,11 @@ function startLesson(idx) {
   let chatLes = null;
   if (review) {
     const learned = learnedIdsOf(S);
-    sourceIds = shuffle(learned).slice(0, Math.max(2, Math.min(plan.quizLimit, learned.length)));
+    sourceIds =
+      reviewPick && reviewPick.who === S.id
+        ? reviewPick.ids
+        : shuffle(learned).slice(0, Math.max(2, Math.min(plan.quizLimit, learned.length)));
+    reviewPick = null;
     title = 'Review with Bagha';
   } else {
     sourceIds = les.ids;
@@ -1222,6 +1253,7 @@ document.addEventListener('click', (e) => {
   if (a === 'tab' || a === 'go') go(v);
   else if (a === 'ob') {
     OB = { track: null, age: '', name: '' };
+    obFrom = view;
     go(v);
   } else if (a === 'obtrack') {
     OB.track = v;
@@ -1236,7 +1268,7 @@ document.addEventListener('click', (e) => {
       if (i) i.focus();
     }, 250);
   } else if (a === 'obback') {
-    view = view === 'name' ? 'age' : view === 'age' ? 'who' : S ? 'learners' : 'meet';
+    view = view === 'name' ? 'age' : view === 'age' ? 'who' : S ? (obFrom === 'settings' ? 'settings' : 'learners') : 'meet';
     render();
   } else if (a === 'obname') {
     const nm = (OB.name || '').trim();
@@ -1386,6 +1418,8 @@ document.addEventListener('click', (e) => {
     const p = ALL.profiles.find((x) => x.id === editId);
     if (p) {
       p.track = v;
+      // Age bands differ per track; clear an age that does not belong to the new one.
+      if (!(AGES[v] || []).includes(p.age)) p.age = '';
       if (p === S) S = p;
       save();
       render();
@@ -1427,15 +1461,13 @@ document.addEventListener('click', (e) => {
   } else if (a === 'gatekey') {
     if (v === '⌫') gate.typed = gate.typed.slice(0, -1);
     else if (v === 'OK') {
-      if (Number(gate.typed) === gate.a + gate.b) {
+      if (Number(gate.typed) === gate.a * gate.b) {
         gate.until = Date.now() + 5 * 60 * 1000;
-        const next = gate.next || 'settings';
-        if (next === 'feedback') {
-          go('feedback');
-          sendWhatsApp();
-        } else go(next);
+        // Open the next screen only. WhatsApp opens when the grown-up taps Send,
+        // never straight after the gate with an empty message.
+        go(gate.next || 'settings');
       } else {
-        gate.typed = '';
+        newGateSum();
         toast('Not quite. Ask a grown-up.');
         render();
       }
@@ -1446,16 +1478,16 @@ document.addEventListener('click', (e) => {
     confirmDlg = null;
     if (run) run();
   } else if (a === 'confirmno') {
+    const back = (confirmDlg && confirmDlg.back) || 'settings';
     confirmDlg = null;
-    go('settings');
+    go(back);
   } else if (a === 'pettap') {
-    const now = Date.now();
-    petTaps = petTaps.filter((t) => now - t < 3000);
-    petTaps.push(now);
-    if (petTaps.length >= 7) {
-      petTaps = [];
-      unlockDev();
-    }
+    // Children tap Bagha a lot. It only makes him wiggle; hidden tools are
+    // unlocked from About, which sits behind the grown-up gate.
+    wiggle = true;
+    seed++;
+    render();
+    wiggle = false;
   } else if (a === 'abouttap') {
     petTaps = petTaps.filter((t) => Date.now() - t < 4000);
     petTaps.push(Date.now());

@@ -35,38 +35,38 @@ export async function requestReminderPermission() {
   }
 }
 
+// Bagha owns ids NOTIF_ID .. NOTIF_ID + 98. 1001 was the old repeating reminder.
+const isOurs = (id) => id >= NOTIF_ID && id < NOTIF_ID + 99;
+
 export async function cancelDailyReminder() {
   if (!isNative()) return;
   try {
     const pending = await LocalNotifications.getPending();
-    const ours = (pending.notifications || []).filter((n) => n.id === NOTIF_ID);
+    const ours = (pending.notifications || []).filter((n) => isOurs(n.id));
     if (ours.length) await LocalNotifications.cancel({ notifications: ours.map((n) => ({ id: n.id })) });
   } catch {
     /* ignore */
   }
 }
 
-export async function scheduleDailyReminder({ enabled, hour, minute, title, body }) {
+/**
+ * Replace Bagha's pending reminders with `list` (from planReminders).
+ * Each item: { id, at: Date, title, body }.
+ */
+export async function scheduleReminders(list) {
   if (!isNative()) return { native: false, scheduled: false };
   try {
     await cancelDailyReminder();
-    if (!enabled) return { native: true, scheduled: false };
-    const h = Math.max(0, Math.min(23, Number(hour) || 0));
-    const m = Math.max(0, Math.min(59, Number(minute) || 0));
+    if (!list || !list.length) return { native: true, scheduled: false };
     await LocalNotifications.schedule({
-      notifications: [
-        {
-          id: NOTIF_ID,
-          title: title || 'Bagha is ready',
-          body: body || 'Today’s lesson is waiting. Just 3 minutes.',
-          schedule: {
-            on: { hour: h, minute: m },
-            allowWhileIdle: true,
-          },
-        },
-      ],
+      notifications: list.map((n) => ({
+        id: n.id,
+        title: n.title,
+        body: n.body,
+        schedule: { at: n.at, allowWhileIdle: true },
+      })),
     });
-    return { native: true, scheduled: true };
+    return { native: true, scheduled: true, count: list.length };
   } catch {
     return { native: true, scheduled: false };
   }

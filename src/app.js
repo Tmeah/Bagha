@@ -16,6 +16,7 @@ import {
   pickFace,
   reminderLabel,
   shuffle,
+  streakWord,
   words,
 } from './util.js';
 import {
@@ -44,8 +45,9 @@ import {
   onNotificationTap,
   reminderPermission,
   requestReminderPermission,
-  scheduleDailyReminder,
+  scheduleReminders,
 } from './notify.js';
+import { planReminders, reminderCopy } from './reminders.js';
 
 const storage = window.localStorage;
 let ALL = loadAll(storage);
@@ -67,6 +69,7 @@ let pendingNotify = false;
 let wiggle = false;
 let reviewPick = null;
 let obFrom = null;
+let notifyFrom = null;
 
 const app = document.getElementById('app');
 const tabs = document.getElementById('tabs');
@@ -160,36 +163,37 @@ function weekRow(c) {
   return h;
 }
 
+// Title of the lesson the learner will meet next time (tomorrow's if today's is done).
+function upcomingTitle(P) {
+  const ls = LESSONS[P.track] || [];
+  const n = P.lessons[P.track] || 0;
+  return n < ls.length ? ls[n].t : '';
+}
+
+// Preview of today's reminder (Demo > lock screen preview).
 function notifCopy() {
   const c = cur();
-  const n = S ? S.name : 'you';
-  const next = nextLesson();
-  if (c.missed >= 4 || c.happy < 25) {
-    return { t: 'Bagha is crying 😢', b: `He hasn’t seen ${n} for ${daysWord(c.missed)}. Just 3 minutes would cheer him up.` };
-  }
-  if (c.missed >= 2 || c.happy < 45) {
-    return { t: `Bagha misses you, ${n}`, b: `It’s been ${daysWord(c.missed)}. Come and say hello?` };
-  }
-  if (c.streak >= 2) {
-    return { t: `Keep your ${daysWord(c.streak)} streak, ${n}! 🔥`, b: `Bagha’s waiting for today’s lesson${next ? ': ' + next.t : '.'}` };
-  }
-  return { t: `Bagha’s ready for you, ${n}!`, b: `Today: ${next ? next.t : 'a quick review'}. Just 3 minutes.` };
+  const r = reminderCopy({ name: S ? S.name : '', missed: c.missed, happy: c.happy, streak: c.streak, next: upcomingTitle(S) });
+  return { t: r.title, b: r.body };
 }
 
 async function applyReminder() {
   const set = ALL.settings;
-  const copy = S ? notifCopy() : { t: 'Bagha is ready', b: 'Today’s lesson is waiting. Just 3 minutes.' };
-  if (!set.reminderOn) {
+  if (!set.reminderOn || !S) {
     await cancelDailyReminder();
     return { scheduled: false };
   }
-  return scheduleDailyReminder({
-    enabled: true,
+  // Demo "skip days" moves the app's calendar; don't schedule real reminders from fake dates.
+  if (ALL.offset) return { scheduled: false };
+  const list = planReminders({
+    profile: S,
+    today: todayOf(ALL),
+    now: new Date(),
     hour: set.reminderHour,
     minute: set.reminderMinute,
-    title: copy.t,
-    body: copy.b,
+    next: upcomingTitle(S),
   });
+  return scheduleReminders(list);
 }
 
 function go(v) {
@@ -301,7 +305,7 @@ V.notify = () => {
   const mm = String(set.reminderMinute).padStart(2, '0');
   const native = notificationsNative();
   return `
-  <div class="row"><button class="x" data-act="go" data-v="${S ? 'hello' : 'settings'}" aria-label="Back">${backSvg()}</button><h1 style="font-size:28px">Daily reminder</h1></div>
+  <div class="row"><button class="x" data-act="go" data-v="${notifyFrom || (S ? 'hello' : 'settings')}" aria-label="Back">${backSvg()}</button><h1 style="font-size:28px">Daily reminder</h1></div>
   <div class="col center">
     <div class="pet" style="width:180px;height:180px"><img src="${IMG('waiting')}" alt="Bagha waiting" style="width:150px"></div>
     <p class="bubble">I’ll nudge you at lesson time</p>
@@ -440,7 +444,7 @@ V.learners = () => `
       return `
     <button class="prof ${p === S ? 'on' : ''}" data-act="switch" data-v="${p.id}">${avatar(p, 46)}
       <span class="col" style="gap:2px;flex:1"><span style="font-weight:900;font-size:18px">${esc(p.name)}</span>
-      <span class="mute" style="font-size:13px">${p.track === 'kids' ? 'Child' : 'Grown-up'}${p.age ? ' · ' + esc(p.age) : ''} · ${daysWord(c.streak)} streak</span>
+      <span class="mute" style="font-size:13px">${p.track === 'kids' ? 'Child' : 'Grown-up'}${p.age ? ' · ' + esc(p.age) : ''} · ${streakWord(c.streak)}</span>
       <span class="bar" style="height:6px"><i style="width:${c.happy}%;background:${moodColor(c.happy)}"></i></span></span>
       <img src="${IMG(m.img)}" alt="${esc(p.name)}’s Bagha: ${esc(m.t)}"></button>`;
     })
@@ -535,7 +539,7 @@ V.home = () => {
     <p class="mute" style="font-size:12px;margin-top:6px">+12% for each day's lesson · −15% for each day missed</p>
   </div>
   <button class="card col" data-act="go" data-v="streak" style="border:0;text-align:left;width:100%">
-    <div class="row between"><span class="row" style="gap:6px"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-3 2-4 2-7 2 1 3 3 3 5 1-2 0-6 0-9z" fill="#F28C28"/></svg><span class="big" style="font-size:22px">${daysWord(c.streak)} streak</span></span><span style="font-size:13px;font-weight:800;color:var(--green)">Streak details</span></div>
+    <div class="row between"><span class="row" style="gap:6px"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-3 2-4 2-7 2 1 3 3 3 5 1-2 0-6 0-9z" fill="#F28C28"/></svg><span class="big" style="font-size:22px">${streakWord(c.streak)}</span></span><span style="font-size:13px;font-weight:800;color:var(--green)">Streak details</span></div>
     <div class="week">${weekRow(c)}</div>
   </button>`;
 };
@@ -729,6 +733,10 @@ V.done = () => {
   const msg = r.wasSad ? 'Bagha missed you so much. These are happy tears.' : 'Bagha loved learning with you today.';
   const score = L && L.qs ? L.score + '/' + L.qs : '–';
   const challenge = L && L.ids && L.ids[0] ? sayOf(L.ids[0]) : 'Kita khobor?';
+  const tomorrow = !c.doneToday || (L && L.practice) ? '' : upcomingTitle(S);
+  // Families who skipped the reminder during onboarding get one gentle ask,
+  // right after their first finished lesson.
+  const askReminder = !!r.askReminder && !ALL.settings.reminderOn;
   return `
   <div class="col center" style="padding-top:10px">
     <div class="pet"><img src="${IMG(img)}" alt="Bagha: ${esc(title)}"></div>
@@ -739,7 +747,15 @@ V.done = () => {
   <button class="chip" data-act="go" data-v="streak" style="align-self:center;background:#fff">Score saved · see your daily scores</button>
   <div class="card"><div class="row between"><span class="label">HAPPINESS</span><span class="big" style="font-size:20px">${r.before}% → ${r.after}%</span></div><div class="bar" style="margin-top:8px"><i style="width:${r.after}%;background:${moodColor(r.after)}"></i></div></div>
   ${r.usedShield ? '<div class="warn">Your streak shield saved your streak!</div>' : ''}
-  <div class="card" style="background:#FFC845"><span class="label" style="color:#3B2314">TONIGHT'S CHALLENGE</span><p class="big" style="font-size:22px;margin-top:4px">Say “${esc(challenge)}” to someone at home</p></div>
+  ${
+    askReminder
+      ? `<div class="card col" style="gap:8px;border:3px solid var(--green)"><p style="font-weight:900">Want Bagha to remind you tomorrow?</p>
+    <p class="mute" style="font-size:14px">One nudge a day at a time you choose. A grown-up can turn it off in Settings.</p>
+    <button class="btn ghost" data-act="remindask">Set a reminder</button></div>`
+      : ''
+  }
+  <div class="card" style="background:#FFC845"><span class="label" style="color:#3B2314">TONIGHT’S CHALLENGE</span><p class="big" style="font-size:22px;margin-top:4px">Say “${esc(challenge)}” to someone at home</p></div>
+  ${tomorrow ? `<div class="card row" style="gap:12px"><span class="sdot" style="background:var(--mint);color:var(--green)">${ICON.clock}</span><div><span class="label">TOMORROW</span><p style="font-weight:900">${esc(tomorrow)}</p></div></div>` : ''}
   <button class="btn cta" data-act="go" data-v="home" style="margin-top:auto">Finish</button>`;
 };
 
@@ -1213,6 +1229,7 @@ async function allowReminders() {
   }
   go(pendingNotify ? 'intro' : S ? 'home' : 'meet');
   pendingNotify = false;
+  notifyFrom = null;
 }
 
 function finishOnboarding() {
@@ -1283,6 +1300,7 @@ document.addEventListener('click', (e) => {
   } else if (a === 'switch') {
     S = ALL.profiles.find((p) => p.id === v) || S;
     save();
+    applyReminder();
     go('home');
     toast('Now learning: ' + S.name);
   } else if (a === 'settings') gated('settings');
@@ -1290,10 +1308,17 @@ document.addEventListener('click', (e) => {
   else if (a === 'skipnotify') {
     ALL.settings.reminderOn = false;
     ALL.settings.reminderAsked = true;
+    pendingNotify = false;
+    notifyFrom = null;
     save();
     cancelDailyReminder();
     go(S ? 'home' : 'meet');
   } else if (a === 'allownotif') allowReminders();
+  else if (a === 'remindask') {
+    notifyFrom = 'done';
+    pendingNotify = false;
+    go('notify');
+  }
   else if (a === 'notif') go(cur().doneToday ? 'home' : 'intro');
   else if (a === 'start') startLesson();
   else if (a === 'replay') startLesson(Number(v));
@@ -1329,6 +1354,12 @@ document.addEventListener('click', (e) => {
     } else {
       const beforeLessons = S.lessons[S.track] || 0;
       lastResult = completeLesson();
+      if (!ALL.settings.reminderOn && !ALL.settings.reminderNudged && !L.practice) {
+        lastResult.askReminder = true;
+        ALL.settings.reminderNudged = true;
+        save();
+      }
+      applyReminder();
       const justFinished = !L.practice && !L.review && beforeLessons < LESSONS[S.track].length && (S.lessons[S.track] || 0) >= LESSONS[S.track].length;
       if (justFinished && !S.pathCelebrate) {
         S.pathCelebrate = true;
@@ -1388,8 +1419,16 @@ document.addEventListener('click', (e) => {
     ALL.settings.reminderOn = !ALL.settings.reminderOn;
     ALL.settings.reminderAsked = true;
     save();
-    if (ALL.settings.reminderOn) requestReminderPermission().then(applyReminder);
-    else cancelDailyReminder();
+    if (ALL.settings.reminderOn) {
+      requestReminderPermission().then((perm) => {
+        if (perm.native && !perm.granted) {
+          ALL.settings.reminderOn = false;
+          save();
+          render();
+          toast('Notifications are off for Bagha. Turn them on in iOS Settings.');
+        } else applyReminder();
+      });
+    } else cancelDailyReminder();
     render();
   } else if (a === 'togglesound') {
     ALL.settings.sound = ALL.settings.sound === false;
@@ -1603,6 +1642,15 @@ function seedFamily() {
   S = y;
   save();
   go('home');
+}
+
+// Called when the app comes back to the foreground. The day may have changed
+// overnight, so refresh calm screens (never mid-lesson) and rebuild reminders.
+export function resume() {
+  if (S && ['home', 'path', 'phrases', 'league', 'streak'].includes(view)) render();
+  reminderPermission().then((p) => {
+    if (p.granted && ALL.settings.reminderOn) applyReminder();
+  });
 }
 
 export function boot() {

@@ -34,7 +34,9 @@ Orientation: iPhone, portrait. Encryption export: `ITSAppUsesNonExemptEncryption
 
 ## Daily reminders
 
-Onboarding asks for notification permission. Settings can turn the reminder off or change the time. Scheduling uses Capacitor Local Notifications on-device (not a push server).
+Onboarding asks for notification permission. If the family skips it, the app asks once more after the first finished lesson. Settings can turn the reminder off or change the time. Scheduling uses Capacitor Local Notifications on-device (not a push server).
+
+`src/reminders.js` plans one-shot reminders for the coming days rather than one repeating notification, so the text always matches Bagha's mood on that day ("keep your 3-day streak", "Bagha misses you") and no reminder fires on a day the lesson is already done. The plan is rebuilt when the app opens, returns to the foreground, a lesson finishes, or the learner switches. It reminds daily for the first week away, again at 10 and 14 days, then stops. Reminders follow the active learner on the device.
 
 ## TestFlight (internal only)
 

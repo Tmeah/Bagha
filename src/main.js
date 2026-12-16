@@ -4,7 +4,7 @@ import { App } from '@capacitor/app';
 import { SplashScreen } from '@capacitor/splash-screen';
 import { StatusBar, Style } from '@capacitor/status-bar';
 import { CapacitorUpdater } from '@capgo/capacitor-updater';
-import { boot } from './app.js';
+import { boot, resume } from './app.js';
 
 boot();
 
@@ -30,6 +30,9 @@ async function setupNative() {
   try {
     App.addListener('backButton', ({ canGoBack }) => {
       if (canGoBack) window.history.back();
+    });
+    App.addListener('appStateChange', ({ isActive }) => {
+      if (isActive) resume();
     });
   } catch {
     /* web */

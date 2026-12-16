@@ -35,7 +35,10 @@ export const daysWord = (n) => {
   return count + ' day' + (count === 1 ? '' : 's');
 };
 
-export const oneOf = (list, seed = 0) => {
+// "3-day streak" (adjective form); daysWord gives "3 days".
+export const streakWord = (n) => (Number(n) || 0) + '-day streak';
+
+export const oneOf =(list, seed = 0) => {
   if (!Array.isArray(list) || list.length === 0) return '';
   const i = ((seed % list.length) + list.length) % list.length;
   const v = list[i];

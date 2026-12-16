@@ -458,13 +458,13 @@ V.intro = () => {
   <div class="col center" style="gap:8px">
     <p class="bubble">${sad ? 'You came back!' : 'Kita khobor, ' + esc(S.name) + '?'}</p>
     <div class="pet" style="width:210px;height:210px"><img src="${IMG(sad ? 'back' : pick('talk'))}" alt="Bagha" style="width:176px"></div>
+    <div class="row" style="justify-content:center"><span class="pill" style="background:#FFF1C9;color:#5A3A10;align-self:center">+${c.doneToday ? 5 : sad ? 15 : 12}% happiness for Bagha</span></div>
     <span class="label" style="color:var(--green)">${c.doneToday ? 'BONUS ROUND' : (les.kind === 'chat' ? 'CONVERSATION · ' : 'TODAY’S LESSON · ') + (c.streak ? 'DAY ' + (c.streak + 1) : 'DAY 1')}</span>
     <h1 style="font-size:36px">${esc(les.t)}</h1>
     <p class="mute">${les.ids.length} phrases · about 3 minutes</p>
   </div>
   <div class="col" style="gap:8px"><span class="label">${les.kind === 'chat' ? 'A REAL CHAT WITH ' + esc(les.who.toUpperCase()) + ' · YOU’LL SAY' : 'YOU’LL LEARN TO SAY'}</span>
     ${(les.kind === 'chat' ? [...new Set(les.lines.filter(l => l[0] === 'you').map(l => l[1]))] : les.ids).map((id, i) => `<div class="learn"><b>${i + 1}</b>${esc(enOf(id))}</div>`).join('')}</div>
-  <div class="row" style="justify-content:center"><span class="pill" style="background:#FFF1C9;color:#5A3A10;align-self:center">+${c.doneToday ? 5 : sad ? 15 : 12}% happiness for Bagha</span></div>
   <button class="btn yellow cta" data-act="start" style="font-size:20px;min-height:60px;margin-top:auto">Let’s go!</button>`;
 };
 

@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bagha prototype</title>
+<meta name="claude:search" content="A phone prototype of Bagha, a daily Sylheti language app where a tiger cub pet gets happier as you keep up your lessons and sadder when you skip days. You do short lessons that play native-speaker recordings, practise saying phrases, match meanings, and watch your streak and the pet's happiness change. A Studio lets a native speaker add a recording for each phrase.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@500;700;800;900&display=swap">
+<style>
+:root{color-scheme:light;--bg:#F3F7F1;--card:#FFFFFF;--ink:#1B2B24;--mute:#4A5D54;--line:#E4EAE4;--green:#0B7A55;--green-d:#075C40;--mint:#E6F3EC;--yellow:#FFC845;--orange:#F28C28;--rust:#B34E00;--red:#B3261E}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 'Nunito',system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big{font-family:'Baloo 2','Nunito',sans-serif;line-height:1.05;margin:0}
+p{margin:0}
+button,input,label.btn{font:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+img{display:block;max-width:100%}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#app{max-width:480px;margin:0 auto;min-height:100vh;padding:18px 18px 96px;display:flex;flex-direction:column;gap:12px}
+.card{background:var(--card);border-radius:20px;padding:14px 16px}
+.row{display:flex;align-items:center;gap:10px}
+.between{justify-content:space-between}
+.col{display:flex;flex-direction:column;gap:10px}
+.center{text-align:center;align-items:center}
+.label{font-size:13px;font-weight:800;color:var(--mute)}
+.mute{color:var(--mute);font-weight:700}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;border:0;border-radius:999px;padding:12px 20px;font-weight:800;font-size:18px;text-decoration:none;background:var(--green);color:#fff;width:100%}
+.btn.yellow{background:var(--yellow);color:#3B2314}
+.btn.ghost{background:var(--card);color:var(--green);border:2px solid var(--green)}
+.btn.small{min-height:44px;font-size:15px;padding:8px 14px;width:auto}
+.btn[disabled]{opacity:.45;cursor:default}
+.chip{border:0;border-radius:999px;padding:9px 14px;font-weight:800;font-size:14px;background:#EEF2EE;color:var(--ink);min-height:40px}
+.chip.on{background:var(--green);color:#fff}
+.pet{width:230px;height:230px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;align-self:center}
+.pet img{width:184px;animation:breathe 3s ease-in-out infinite alternate;transform-origin:50% 100%}
+@keyframes breathe{from{transform:scale(1)}to{transform:scale(1.02)}}
+.bar{height:14px;background:var(--line);border-radius:999px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:999px;transition:width .6s}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.dot{width:32px;height:32px;margin:0 auto;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:14px}
+.d-done{background:var(--orange);color:#fff}.d-miss{background:var(--line);color:#5B7590}.d-none{background:#F3F7F1;color:#8A9A92}.d-today{border:3px dashed var(--orange);color:var(--rust);background:#fff}
+#tabs{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:center;padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+#tabs div{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);width:100%;max-width:480px}
+#tabs button{background:none;border:0;min-height:52px;font-weight:800;font-size:13px;color:var(--mute);display:flex;flex-direction:column;align-items:center;gap:2px}
+#tabs button.on{color:var(--green)}
+#tabs button[hidden]{display:none}
+[data-act=star]:not(.on){color:#C9D3CC}
+textarea.fb{font:inherit;font-size:17px;min-height:120px;padding:12px;border-radius:16px;border:3px solid var(--line);resize:vertical}
+textarea.fb:focus{border-color:var(--green);outline:none}
+#tabs svg{width:24px;height:24px}
+.progress{flex:1;height:12px;background:var(--line);border-radius:999px;overflow:hidden}
+.progress i{display:block;height:100%;background:var(--green)}
+.x{width:44px;height:44px;border:0;background:none;display:flex;align-items:center;justify-content:center}
+.rom{font-family:'Baloo 2',sans-serif;font-size:34px;font-weight:800;color:var(--green);line-height:1.1}
+.tag{display:inline-block;background:var(--mint);color:var(--green-d);font-size:13px;font-weight:800;padding:5px 12px;border-radius:999px}
+.warn{background:#FFF7E0;color:#5A3A10;border-radius:16px;padding:12px 14px;font-weight:700;font-size:14px}
+.opt{width:100%;text-align:left;background:#fff;border:3px solid var(--line);border-radius:16px;padding:14px 16px;font-weight:800;font-size:18px;color:var(--ink);min-height:56px}
+.opt.right{border-color:var(--green);background:#F3FAF6}.opt.wrong{border-color:var(--red);background:#FFF5F4}
+.taps{display:flex;gap:10px;justify-content:center}
+.taps span{width:22px;height:22px;border-radius:50%;background:var(--line)}
+.taps span.on{background:var(--orange)}
+input[type=text]{width:100%;font-size:16px;font-weight:800;border:2px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff;color:var(--ink)}
+.file{position:absolute;width:1px;height:1px;opacity:0}
+.grid28{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.grid28 div{height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800}
+.lg{display:flex;align-items:center;gap:10px;background:#fff;border-radius:16px;padding:10px 12px;border:3px solid #fff}
+.lg.me{border-color:var(--green)}
+.lg img{width:44px;flex:none}
+.lcard{display:flex;align-items:center;gap:8px;border-radius:24px;padding:18px 14px 18px 18px;overflow:hidden}
+.lpet{width:112px;height:112px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;flex:none}
+.lpet img{width:94px}
+.pill{align-self:flex-start;border-radius:999px;padding:6px 12px;font-weight:900;font-size:13px}
+.ava{border-radius:50%;color:#fff;font-family:'Baloo 2',sans-serif;font-weight:800;display:flex;align-items:center;justify-content:center;flex:none;line-height:1}
+.obtop{display:flex;align-items:center;gap:10px}
+.steps{flex:1;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.steps i{height:8px;border-radius:999px;background:var(--line)}.steps i.on{background:var(--green)}
+.who{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:#fff;border:3px solid var(--line);border-radius:24px;padding:14px;color:var(--ink)}
+.who .lpet{width:96px;height:96px;background:var(--mint)}.who .lpet img{width:84px}
+.who h3{font-size:24px}
+.ages{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.age{min-height:64px;border:3px solid var(--line);background:#fff;border-radius:18px;font-family:'Baloo 2',sans-serif;font-weight:800;font-size:24px;color:var(--ink)}
+.age.on{border-color:var(--green);background:var(--mint);color:var(--green-d)}
+.bubble{position:relative;background:#fff;border-radius:20px;padding:12px 18px;font-family:'Baloo 2',sans-serif;font-weight:800;font-size:24px;color:var(--green);box-shadow:0 2px 0 var(--line);align-self:center;max-width:100%;overflow-wrap:anywhere}
+.bubble:after{content:'';position:absolute;left:50%;bottom:-10px;margin-left:-10px;border:10px solid transparent;border-top-color:#fff;border-bottom:0}
+input.name{font-family:'Baloo 2',sans-serif;font-size:28px;text-align:center;padding:14px;border-radius:18px;border-width:3px}
+input.name:focus{border-color:var(--green);outline:none}
+.lock{position:fixed;inset:0;z-index:4;background:linear-gradient(160deg,#173B2E 0%,#0B7A55 55%,#F28C28 130%);color:#fff;display:flex;flex-direction:column;align-items:center;padding:56px 16px 28px;overflow:auto}
+.lock .clock{font-family:'Baloo 2',sans-serif;font-weight:700;font-size:84px;line-height:1;letter-spacing:-1px}
+.notif{width:100%;max-width:420px;margin-top:34px;display:flex;gap:12px;align-items:flex-start;text-align:left;background:rgba(255,255,255,.92);color:var(--ink);border:0;border-radius:22px;padding:14px;box-shadow:0 10px 30px rgba(0,0,0,.25);animation:drop .5s ease-out}
+@keyframes drop{from{transform:translateY(-24px);opacity:0}to{transform:none;opacity:1}}
+.appicon{width:44px;height:44px;border-radius:12px;background:#FFC845;display:flex;align-items:center;justify-content:center;flex:none}
+.appicon img{width:38px}
+.learn{display:flex;align-items:center;gap:10px;background:#fff;border-radius:16px;padding:10px 14px;font-weight:800}
+.learn b{width:28px;height:28px;border-radius:50%;background:var(--mint);color:var(--green);display:flex;align-items:center;justify-content:center;flex:none;font-size:14px}
+.prof{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:#fff;border:3px solid #fff;border-radius:20px;padding:12px;color:var(--ink)}
+.prof.on{border-color:var(--green)}
+.prof img{width:54px;flex:none}
+.answer{min-height:72px;background:#fff;border-radius:18px;border:3px dashed var(--line);padding:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.answer.ok{border:3px solid var(--green);background:#F3FAF6}.answer.bad{border:3px solid var(--red);background:#FFF5F4}
+.bank{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.tile{min-height:48px;padding:8px 16px;border-radius:14px;border:2px solid var(--line);border-bottom-width:5px;background:#fff;font-family:'Baloo 2',sans-serif;font-weight:800;font-size:21px;color:var(--ink)}
+.tile.used{visibility:hidden}
+.sbars{display:flex;gap:5px;align-items:flex-end}
+.sbar{display:flex;flex-direction:column;align-items:center;gap:4px;height:84px;justify-content:flex-end}
+.sbar i{display:block;width:14px;border-radius:6px;background:var(--line)}
+.sbar b{font-size:11px;color:var(--mute)}
+.cta{position:sticky;bottom:calc(14px + env(safe-area-inset-bottom));z-index:3;box-shadow:0 0 0 14px var(--bg),0 -18px 18px 8px var(--bg)}
+body.tabs-on .cta{bottom:calc(86px + env(safe-area-inset-bottom))}
+.chatlog{display:flex;flex-direction:column;gap:10px}
+.msg{display:flex;gap:8px;align-items:flex-start;max-width:88%;padding:10px 14px;border-radius:20px;animation:drop .35s ease-out}
+.msg.them{background:#fff;align-self:flex-start;border-bottom-left-radius:6px}
+.msg.you{background:var(--green);align-self:flex-end;border-bottom-right-radius:6px}
+.msg .x{width:36px;height:36px;flex:none;border:2px solid var(--line)}
+.path{display:flex;flex-direction:column;align-items:center;gap:14px;padding:6px 0 10px}
+.unit{width:100%;border-radius:20px;padding:14px 16px;color:#fff;background:var(--green)}
+.unit.locked{background:#9AA9A1}
+.node{width:76px;height:76px;border-radius:50%;border:0;border-bottom:6px solid rgba(0,0,0,.18);display:flex;align-items:center;justify-content:center;font-size:30px;color:#fff;position:relative}
+.node.done{background:var(--green)}.node.now{background:var(--yellow);color:#3B2314;width:92px;height:92px;box-shadow:0 0 0 8px #FFF1C9}
+.node.locked{background:#D7DED9;color:#8A978F}.node.wait{background:#fff;color:var(--rust);border:3px dashed var(--orange)}
+.nlabel{font-weight:900;text-align:center;font-size:15px;margin-top:-6px;max-width:220px}
+.toast{position:fixed;left:50%;bottom:88px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:999px;font-weight:800;font-size:14px;z-index:5}
+</style>
+<main id="app" aria-live="polite"><p class="mute">Loading Bagha…</p></main>
+<nav id="tabs" aria-label="Main"><div>
+<button data-act="tab" data-v="home" id="t-home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z" fill="currentColor"/></svg>Bagha</button>
+<button data-act="tab" data-v="path" id="t-path"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="18" r="2.5" fill="currentColor"/><circle cx="18" cy="12" r="2.5" fill="currentColor"/><circle cx="8" cy="5" r="2.5" fill="currentColor"/><path d="M8 17c6-1 9-2 9-4M16 10c-3-2-6-2-7-3" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>Path</button>
+<button data-act="tab" data-v="studio" id="t-studio" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>Studio</button>
+<button data-act="tab" data-v="league" id="t-league"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v4a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>League</button>
+<button data-act="tab" data-v="test" id="t-test"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 9v4l3 2M9 2h6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>Demo</button>
+</div></nav>
+<script>
+{
+const IMG = n => 'img/' + n + '.webp';
+// Several expressions per situation, so Bagha looks different each time he appears.
+const POOLS = {
+  talk:['talk','t_talk1','t_talk2','t_talk4','t_talk5'],
+  happy:['happy','p_smile1','p_smile2','cute','ready'],
+  ready:['ready','cute','p_smile2'],
+  waiting:['waiting','w_wait2','p_smile1'],
+  cheer:['cheer','c_squint'],
+  sad:['sad'], tears:['tears'], back:['back'], sleepy:['sleepy']
+};
+let seed = Math.floor(Math.random() * 1000);
+const pick = (pool, n) => { const p = POOLS[pool] || [pool]; return p[(seed + (n || 0)) % p.length]; };
+const face = '<span style="width:34px;height:34px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;flex:none"><img src="img/face.webp" alt="" style="width:31px;height:31px"></span>';
+const wave = '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" style="flex:none"><path d="M4 9v6h4l5 4V5L8 9zM16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const hearBtn = (id, label, slow, cls) => `<button class="btn ${cls || ''}" data-act="${slow ? 'slow' : 'play'}" data-v="${id}">${face}${wave}<span>${label}</span></button>`;
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// Draft phrases from the lesson plan. Spellings are drafts for a native speaker to check in Studio.
+const PH = {
+  // children
+  k1:{track:'kids', en:'Hi! What’s new?', when:'Greeting anyone', rom:'Kita khobor?'},
+  k2:{track:'kids', en:'All good!', when:'Replying to a greeting', rom:'Khobor bála'},
+  k3:{track:'kids', en:'How are you?', when:'Asking an elder', rom:'Bála asoin ni?'},
+  k4:{track:'kids', en:"I'm fine", when:'Answering how you are', rom:'Ami bála asi'},
+  k5:{track:'kids', en:"What's your name?", when:'Asking a friend', rom:'Tumar nam kita?'},
+  k6:{track:'kids', en:'My name is…', when:'Saying your name', rom:'Amar nam…'},
+  k7:{track:'kids', en:'Goodbye (I’m off now)', when:'Leaving', rom:'Zayram gi'},
+  k8:{track:'kids', en:'Yes (politely)', when:'Answering a grown-up', rom:'Ji'},
+  k9:{track:'kids', en:'This is my Nani', when:'Showing someone your family', rom:'Ita amar Nani'},
+  k10:{track:'kids', en:'This is my brother', when:'Showing someone your family', rom:'Ita amar bai'},
+  k11:{track:'kids', en:'Big sister', when:'Talking to your older sister', rom:'Afa'},
+  k12:{track:'kids', en:'Dad’s mum', when:'Talking to your granny', rom:'Dadi'},
+  k13:{track:'kids', en:'Rice', when:'At dinner', rom:'Bat'},
+  k14:{track:'kids', en:'Water', when:'When you’re thirsty', rom:'Fani'},
+  k15:{track:'kids', en:"I'm hungry", when:'Before dinner', rom:'Amar bok lagse'},
+  k16:{track:'kids', en:'Really tasty!', when:'Saying thank you for food', rom:'Khub mojja'},
+  k17:{track:'kids', en:"I'm going to sleep", when:'At bedtime', rom:'Ami gum zairam'},
+  k18:{track:'kids', en:'I love you', when:'Hugging your family', rom:'Ami tumare bala fai'},
+  k19:{track:'kids', en:'Come here', when:'Calling someone over', rom:'Ao'},
+  k20:{track:'kids', en:'Sit down', when:'Giving someone a seat', rom:'Bo'},
+  // grown-ups
+  a1:{track:'adults', en:'How are you? (respectful)', when:'Asking an elder or in-law', rom:'Bála asoin ni?'},
+  a2:{track:'adults', en:'What is your name? (respectful)', when:'Meeting an elder', rom:'Afnar nam kita?'},
+  a4:{track:'adults', en:'Father-in-law', when:'Talking about your in-laws', rom:'Xoxur'},
+  a5:{track:'adults', en:'Mother-in-law', when:'Talking about your in-laws', rom:'Xoṛi'},
+  a6:{track:'adults', en:"I can't speak Sylheti very well", when:'Being honest while learning', rom:'Ami bala kori Sylheti mattam fari na'},
+  a7:{track:'adults', en:'Please speak a bit slowly', when:'On the phone to Nani', rom:'Thura aste khoin'},
+  a8:{track:'adults', en:"I don't understand", when:'When it all goes too fast', rom:'Ami bujsi na'},
+  a9:{track:'adults', en:'Have you eaten? (respectful)', when:'The classic greeting at any visit', rom:'Bat khaisoin ni?'},
+  a10:{track:'adults', en:"Yes, I've eaten", when:'Answering an aunty', rom:'Ji, khaisi'},
+  a11:{track:'adults', en:"It's really tasty", when:'Praising the cook', rom:'Khub mojja óise'},
+  a12:{track:'adults', en:"No more, I'm full!", when:'When the plate keeps getting refilled', rom:'Ar lagto na, fet bóri gese'},
+  a14:{track:'adults', en:'What did you say?', when:'When you missed a word', rom:'Afne kita khoila?'},
+  a15:{track:'adults', en:'I speak a little Sylheti', when:'Surprising people', rom:'Ami ektu ektu Sylheti mati'},
+  a16:{track:'adults', en:'I understand', when:'Showing you followed', rom:'Ami bujsi'},
+  a17:{track:'adults', en:'Where is your family from?', when:'Getting to know someone', rom:'Afnar bari khoi?'},
+  a19:{track:'adults', en:'My wife', when:'Introducing your wife', rom:'Amar bou'},
+};
+// The learning path. Each unit ends with a conversation that uses the phrases just learned.
+// In a conversation, 'them' lines are heard, 'you' lines are answered by picking the right reply.
+const chat = (t, who, lines) => ({t, kind:'chat', who, lines, ids:[...new Set(lines.map(l => l[1]))]});
+const UNITS = {
+  kids:[
+    {t:'Hello!', items:[{t:'Saying hello', ids:['k1','k2','k3','k4']}, {t:'Little chats', ids:['k5','k6','k7','k8']},
+      chat('Say hello to Nani', 'Nani', [['them','k1'],['you','k2'],['them','k5'],['you','k6'],['you','k3'],['them','k4'],['you','k7']])]},
+    {t:'My family', items:[{t:'My family', ids:['k9','k10','k11','k12']}, {t:'Dinner time', ids:['k13','k14','k15','k16']},
+      chat('Dinner at Nani’s', 'Nani', [['them','k19'],['you','k8'],['them','k20'],['you','k15'],['them','k13'],['you','k16'],['you','k14']])]},
+    {t:'Home', items:[{t:'Bedtime', ids:['k17','k18','k19','k20']},
+      chat('Goodnight, Nani', 'Nani', [['them','k1'],['you','k17'],['them','k18'],['you','k18'],['you','k7']])]}
+  ],
+  adults:[
+    {t:'Meeting the family', items:[{t:'Meeting the in-laws', ids:['a1','a2','a4','a5']}, {t:'Keeping up on the phone', ids:['a6','a7','a8','a14']},
+      chat('Nani on the phone', 'Nani', [['them','a1'],['you','k4'],['them','a2'],['you','k6'],['you','a8'],['you','a7'],['you','k7']])]},
+    {t:'Food and family', items:[{t:'At the dinner table', ids:['a9','a10','a11','a12']}, {t:'Chatting with family', ids:['a15','a16','a17','a19']},
+      chat('Dinner with the in-laws', 'Aunty', [['them','a9'],['you','a10'],['you','a11'],['them','k13'],['you','a12'],['you','a15'],['you','k7']])]}
+  ]
+};
+const LESSONS = {};
+for (const tr in UNITS) LESSONS[tr] = UNITS[tr].flatMap((u, ui) => u.items.map(it => Object.assign({unit: ui}, it)));
+
+
+// ---------- saved progress (this phone) ----------
+const LS = 'bagha-v6';
+const fresh = () => ({id:'p' + Date.now().toString(36) + Math.floor(Math.random() * 1e4), name:'', age:'', track:'kids', lastDone:null, streak:0, best:0, happy:70, shields:1, done:[], scores:[], lessons:{kids:0, adults:0}});
+let ALL = {offset:0, active:null, profiles:[]};
+try {
+  const v = JSON.parse(localStorage.getItem(LS));
+  if (v && Array.isArray(v.profiles)) ALL = Object.assign(ALL, v, {profiles: v.profiles.map(p => Object.assign(fresh(), p))});
+} catch (e) {}
+let S = ALL.profiles.find(p => p.id === ALL.active) || ALL.profiles[0] || null;
+const save = () => { if (S) ALL.active = S.id; try { localStorage.setItem(LS, JSON.stringify(ALL)); } catch (e) {} };
+const COLORS = ['#F28C28', '#0B7A55', '#7A4FD0', '#D2366E', '#1F6FB2', '#8A6A00'];
+const colorOf = p => COLORS[Math.max(0, ALL.profiles.indexOf(p)) % COLORS.length];
+const avatar = (p, size) => `<span class="ava" style="width:${size}px;height:${size}px;font-size:${Math.round(size * .45)}px;background:${colorOf(p)}">${esc((p.name || '?').trim().charAt(0).toUpperCase())}</span>`;
+let OB = null; // onboarding answers while a learner is being added
+
+// ---------- recordings (shared storage when available) ----------
+const LREC = 'bagha-rec-v1';
+let REC = {}; let store = 'local'; let db = null;
+REC = {"a1": {"rom": "Afne bála asoin ni?", "audio": "audio/a1.mp3", "mime": "audio/mpeg"}, "a10": {"audio": "audio/a10.mp3", "mime": "audio/mpeg"}, "a11": {"audio": "audio/a11.mp3", "mime": "audio/mpeg"}, "a12": {"audio": "audio/a12.mp3", "mime": "audio/mpeg"}, "a14": {"audio": "audio/a14.mp3", "mime": "audio/mpeg"}, "a15": {"rom": "Ami ektu Sylheti mati", "audio": "audio/a15.mp3", "mime": "audio/mpeg"}, "a16": {"audio": "audio/a16.mp3", "mime": "audio/mpeg"}, "a17": {"audio": "audio/a17.mp3", "mime": "audio/mpeg"}, "a18": {"rom": "Amar bari"}, "a19": {"audio": "audio/a19.mp3", "mime": "audio/mpeg"}, "a2": {"audio": "audio/a2.mp3", "mime": "audio/mpeg"}, "a4": {"rom": "Hor", "audio": "audio/a4.mp3", "mime": "audio/mpeg"}, "a5": {"rom": "Hori", "audio": "audio/a5.mp3", "mime": "audio/mpeg"}, "a6": {"audio": "audio/a6.mp3", "mime": "audio/mpeg"}, "a7": {"audio": "audio/a7.mp3", "mime": "audio/mpeg"}, "a8": {"audio": "audio/a8.mp3", "mime": "audio/mpeg"}, "a9": {"audio": "audio/a9.mp3", "mime": "audio/mpeg"}, "k1": {"audio": "audio/k1.mp3", "mime": "audio/mpeg"}, "k10": {"audio": "audio/k10.mp3", "mime": "audio/mpeg"}, "k11": {"audio": "audio/k11.mp3", "mime": "audio/mpeg"}, "k12": {"audio": "audio/k12.mp3", "mime": "audio/mpeg"}, "k13": {"audio": "audio/k13.mp3", "mime": "audio/mpeg"}, "k14": {"audio": "audio/k14.mp3", "mime": "audio/mpeg"}, "k15": {"audio": "audio/k15.mp3", "mime": "audio/mpeg"}, "k16": {"audio": "audio/k16.mp3", "mime": "audio/mpeg"}, "k17": {"audio": "audio/k17.mp3", "mime": "audio/mpeg"}, "k18": {"rom": "Ami tumare bala boshi", "audio": "audio/k18.mp3", "mime": "audio/mpeg"}, "k19": {"rom": "Onor ao", "audio": "audio/k19.mp3", "mime": "audio/mpeg"}, "k2": {"rom": "Khoob bála", "audio": "audio/k2.mp3", "mime": "audio/mpeg"}, "k20": {"audio": "audio/k20.mp3", "mime": "audio/mpeg"}, "k3": {"audio": "audio/k3.mp3", "mime": "audio/mpeg"}, "k4": {"audio": "audio/k4.mp3", "mime": "audio/mpeg"}, "k5": {"audio": "audio/k5.mp3", "mime": "audio/mpeg"}, "k6": {"audio": "audio/k6.mp3", "mime": "audio/mpeg"}, "k7": {"audio": "audio/k7.mp3", "mime": "audio/mpeg"}, "k8": {"audio": "audio/k8.mp3", "mime": "audio/mpeg"}, "k9": {"audio": "audio/k9.mp3", "mime": "audio/mpeg"}}; // clips and spellings built into this website copy
+const STANDALONE = true;
+const recOf = id => REC[id] || {};
+const romOf = id => (recOf(id).rom || PH[id].rom);
+// In lessons, “…” becomes the learner's own name: “Amar nam Sam”.
+const withName = t => S && S.name ? t.replace(/\s*…/g, ' ' + S.name) : t;
+const sayOf = id => withName(romOf(id));
+const enOf = id => withName(PH[id].en);
+const hasAudio = id => !!recOf(id).audio;
+
+async function saveRec(id, patch) {
+  const v = Object.assign({}, recOf(id), patch, {at: Date.now()});
+  REC[id] = v;
+  if (db) { try { await db.doc('phrases/' + id).set(v); } catch (e) { toast('Could not save to shared storage'); } }
+  else { try { localStorage.setItem(LREC, JSON.stringify(REC)); } catch (e) { toast('This phone is out of storage space'); } }
+}
+
+// ---------- days and Bagha's mood ----------
+const realDay = () => { const d = new Date(); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); };
+const today = () => realDay() + ALL.offset;
+const dayName = n => new Date(n * 864e5).toLocaleDateString('en-GB', {weekday:'long', day:'numeric', month:'long', timeZone:'UTC'});
+const dow = n => ['T','F','S','S','M','T','W'][((n % 7) + 7) % 7];
+
+function cur(P) {
+  const Q = P || S; const t = today();
+  const base = Q.lastDone != null ? Q.lastDone : (Q.startDay != null ? Q.startDay - 1 : null);
+  const gap = base == null ? null : t - base;
+  const missed = gap == null ? 0 : Math.max(0, gap - 1);
+  const happy = Math.max(5, Math.min(100, Q.happy - 15 * missed));
+  const streak = (gap === 0 || gap === 1 || (gap === 2 && Q.shields > 0)) ? Q.streak : 0;
+  return {t, gap, missed, happy, streak: Q.lastDone == null ? 0 : streak, doneToday: Q.lastDone === t};
+}
+function moodName(h) { return h < 25 ? 'Very sad' : h < 45 ? 'Sad' : h < 70 ? 'Okay' : h < 90 ? 'Happy' : 'Overjoyed'; }
+function moodColor(h) { return h < 25 ? '#8AA0B8' : h < 45 ? '#F28C28' : h < 70 ? '#FFC845' : '#2E8A62'; }
+function mood(c, P) {
+  const Q = P || S;
+  const hr = new Date().getHours(), night = hr >= 21 || hr < 6;
+  if (c.doneToday && night) return {img:'sleepy', t:'Shh, Bagha is asleep', m:'Lesson done. He’ll be up for tomorrow’s.'};
+  if (c.doneToday && c.happy >= 90) return {img:'cheer', t:'Bagha is over the moon!', m:'You learned today. Look at him go!'};
+  if (c.doneToday) return {img:'happy', t:'Bagha is happy', m:'Lesson done. See you tomorrow!'};
+  if (c.missed >= 4 || c.happy < 25) return {img:'tears', t:'Bagha is sad', m:'No lesson for ' + c.missed + ' days. A quick one will cheer him up.'};
+  if (c.missed >= 2 || c.happy < 45) return {img:'sad', t:'Bagha misses you', m:'He hasn’t seen you for ' + c.missed + ' days.'};
+  if (Q.lastDone == null && c.missed === 0) return {img:'ready', t:'Bagha is ready', m:'Do your first lesson to make him happy.'};
+  return {img:'waiting', t:'Bagha is waiting', m:'Today’s lesson will make him smile.'};
+}
+
+function complete() {
+  if (L.practice) { const c = cur(); S.scores.push({d: c.t, t: L.title, sc: L.score, of: L.qs, bonus: true}); save(); return {wasSad:false, usedShield:false, before:c.happy, after:c.happy}; }
+  const c = cur(); const wasSad = !c.doneToday && (c.happy < 45 || c.missed >= 2);
+  let usedShield = false; const before = c.happy;
+  if (c.doneToday) { S.happy = Math.min(100, c.happy + 5); }
+  else {
+    let st;
+    if (S.lastDone != null && c.gap === 1) st = S.streak + 1;
+    else if (S.lastDone != null && c.gap === 2 && S.shields > 0) { S.shields--; usedShield = true; st = S.streak + 1; }
+    else st = 1;
+    S.streak = st; S.best = Math.max(S.best, st);
+    if (st % 7 === 0) S.shields = Math.min(2, S.shields + 1);
+    S.happy = Math.min(100, c.happy + (wasSad ? 15 : 12));
+    S.lastDone = c.t; if (!S.done.includes(c.t)) S.done.push(c.t);
+  }
+  S.lessons[L.track] = (S.lessons[L.track] || 0) + (c.doneToday ? 0 : 1);
+  S.lastScore = L.score; S.lastQs = L.qs;
+  S.scores.push({d: c.t, t: L.title, sc: L.score, of: L.qs, bonus: c.doneToday}); // every day's score is kept
+  save();
+  return {wasSad, usedShield, before, after: cur().happy};
+}
+
+// ---------- audio ----------
+let player = null;
+function play(id, slow) {
+  const a = recOf(id).audio;
+  if (!a) { toast('No recording yet. Add one in Studio.'); return; }
+  try { if (player) player.pause(); player = new Audio(a); player.playbackRate = slow ? 0.7 : 1; player.play().catch(() => toast('Tap again to play')); } catch (e) { toast('This clip will not play here'); }
+}
+
+// ---------- views ----------
+let view = !S ? 'meet' : cur().doneToday ? 'home' : 'lock';
+let L = null; let lastResult = null; let leagueTab = 'family';
+const app = document.getElementById('app');
+const tabs = document.getElementById('tabs');
+
+function toast(msg) {
+  const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t);
+  setTimeout(() => t.remove(), 2400);
+}
+
+function weekRow(c) {
+  let h = '';
+  for (let i = 6; i >= 0; i--) {
+    const d = c.t - i; let cls = 'd-none', mark = '';
+    if (S.done.includes(d)) { cls = 'd-done'; mark = '✓'; }
+    else if (i === 0) { cls = 'd-today'; }
+    else if (S.lastDone != null && d > Math.min(...S.done) && d < c.t) { cls = 'd-miss'; mark = '×'; }
+    h += '<div><div class="dot ' + cls + '">' + mark + '</div><span class="label">' + dow(d) + '</span></div>';
+  }
+  return h;
+}
+
+const V = {};
+V.meet = () => `
+  <div class="col center" style="padding-top:12px">
+    <div class="pet" style="width:260px;height:260px"><img src="${IMG('cute')}" alt="Bagha the tiger cub smiling with big eyes" style="width:216px"></div>
+    <h1 style="font-size:44px">Meet Bagha</h1>
+    <p style="font-size:19px;font-weight:700">Bagha loves helping others learn new languages, but he gets sad when you don't.</p>
+    <button class="btn yellow cta" data-act="ob" data-v="who" style="margin-top:14px">Let's make Bagha happy</button>
+    <p class="mute" style="font-size:13px">Learn Sylheti in 3 minutes a day</p>
+  </div>`;
+
+const obTop = n => `<div class="obtop"><button class="x" data-act="obback" aria-label="Back"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" stroke="#4A5D54" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="steps">${[1,2,3].map(i => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</div><span style="width:44px"></span></div>`;
+
+V.who = () => `${obTop(1)}
+  <h1 style="font-size:32px;margin-top:6px">${ALL.profiles.length ? 'Who else is learning?' : 'Who’s learning with Bagha?'}</h1>
+  <p class="mute">Everyone gets their own Bagha to look after.</p>
+  <button class="who" data-act="obtrack" data-v="kids"><span class="lpet"><img src="${IMG('cheer')}" alt=""></span>
+    <span class="col" style="gap:4px"><h3>A child</h3><span class="mute" style="font-size:14px">Fun first words for home, Nani and Dada</span></span></button>
+  <button class="who" data-act="obtrack" data-v="adults"><span class="lpet"><img src="${IMG('p_smile2')}" alt=""></span>
+    <span class="col" style="gap:4px"><h3>A grown-up</h3><span class="mute" style="font-size:14px">Everyday Sylheti for family, in-laws and phone calls</span></span></button>`;
+
+const AGES = {kids:['3–4','5–6','7–8','9–10','11–12','13+'], adults:['16–24','25–34','35–44','45–54','55–64','65+']};
+V.age = () => `${obTop(2)}
+  <h1 style="font-size:32px;margin-top:6px">${OB.track === 'kids' ? 'How old is your child?' : 'How old are you?'}</h1>
+  <p class="mute">${OB.track === 'kids' ? 'Bagha picks words and games to suit their age.' : 'So Bagha can pitch the lessons right.'}</p>
+  <div class="ages">${AGES[OB.track].map(a => `<button class="age ${OB.age === a ? 'on' : ''}" data-act="obage" data-v="${a}">${a}</button>`).join('')}</div>`;
+
+V.name = () => `${obTop(3)}
+  <h1 style="font-size:32px;margin-top:6px">${OB.track === 'kids' ? 'What’s your child’s name?' : 'What should Bagha call you?'}</h1>
+  <div class="col center" style="margin-top:8px;gap:14px">
+    <p class="bubble" id="hi">${OB.name ? 'Hi ' + esc(OB.name) + '!' : 'Hi there!'}</p>
+    <div class="pet" style="width:170px;height:170px"><img src="${IMG('talk')}" alt="Bagha waving hello" style="width:142px"></div>
+  </div>
+  <label class="label" for="nm">${OB.track === 'kids' ? 'CHILD’S NAME' : 'YOUR NAME'}</label>
+  <input type="text" id="nm" class="name" maxlength="18" autocomplete="off" placeholder="${OB.track === 'kids' ? 'e.g. Yusuf' : 'e.g. Sam'}" value="${esc(OB.name || '')}">
+  <button class="btn yellow cta" data-act="obname" id="nmgo" style="margin-top:auto" ${OB.name ? '' : 'disabled'}>Continue</button>`;
+
+V.hello = () => `
+  <div class="col center" style="padding-top:18px">
+    <div class="pet" style="width:240px;height:240px"><img src="${IMG('cheer')}" alt="Bagha jumping for joy" style="width:200px"></div>
+    <h1 style="font-size:38px">Bagha can’t wait to learn with ${esc(S.name)}!</h1>
+    <p style="font-weight:700;font-size:17px">One 3-minute lesson a day keeps him happy. Bagha will send a reminder when it’s lesson time.</p>
+  </div>
+  <div class="card row" style="gap:12px"><span class="appicon"><img src="img/face.webp" alt=""></span><div><p style="font-weight:900">Daily reminder</p><p class="mute" style="font-size:14px">${S.track === 'kids' ? 'After school, 4pm' : 'Evening, 7pm'} · change any time</p></div></div>
+  <button class="btn yellow cta" data-act="go" data-v="intro" style="margin-top:auto">Start first lesson</button>
+  <button class="btn ghost" data-act="go" data-v="home">Look around first</button>`;
+
+const lessonNo = (P) => { const Q = P || S; return Math.max(0, (Q.lessons[Q.track] || 0) - (cur(Q).doneToday ? 1 : 0)); }; // bonus round replays today's
+const nextLesson = (P) => { const Q = P || S, ls = LESSONS[Q.track]; return ls[lessonNo(Q) % ls.length]; };
+const notifText = () => {
+  const c = cur(), n = S.name;
+  if (c.missed >= 4 || c.happy < 25) return {t:'Bagha is crying 😢', b:`He hasn’t seen ${n} for ${c.missed} days. Just 3 minutes would cheer him up.`};
+  if (c.missed >= 2 || c.happy < 45) return {t:`Bagha misses you, ${n}`, b:`It’s been ${c.missed} days. Come and say hello?`};
+  if (c.streak >= 2) return {t:`Keep your ${c.streak}-day streak, ${n}! 🔥`, b:`Bagha’s waiting for today’s lesson: ${nextLesson().t}.`};
+  return {t:`Bagha’s ready for you, ${n}!`, b:`Today: ${nextLesson().t}. Just 3 minutes.`};
+};
+V.lock = () => {
+  const d = new Date(), nt = notifText();
+  return `<div class="lock">
+    <p style="font-weight:800;font-size:18px">${esc(d.toLocaleDateString('en-GB', {weekday:'long', day:'numeric', month:'long'}))}</p>
+    <p class="clock">${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}</p>
+    <button class="notif" data-act="notif">
+      <span class="appicon"><img src="img/face.webp" alt=""></span>
+      <span class="col" style="gap:2px;flex:1"><span class="row between"><span class="label" style="color:#4A5D54">BAGHA</span><span class="label" style="font-weight:700">now</span></span>
+      <span style="font-weight:900;font-size:16px">${esc(nt.t)}</span><span style="font-size:15px">${esc(nt.b)}</span></span>
+    </button>
+    <p style="margin-top:auto;font-weight:800;opacity:.85">Tap the notification to open Bagha</p>
+    <button class="chip" data-act="go" data-v="home" style="margin-top:12px;background:rgba(255,255,255,.18);color:#fff">Open the app normally</button>
+  </div>`;
+};
+
+V.path = () => {
+  const c = cur(), ls = LESSONS[S.track], doneN = Math.min(S.lessons[S.track] || 0, ls.length), nowN = lessonNo();
+  let k = 0, html = '';
+  UNITS[S.track].forEach((u, ui) => {
+    const first = k, unitOpen = first <= doneN;
+    html += `<div class="unit ${unitOpen ? '' : 'locked'}"><span class="label" style="color:#E3F4EC">UNIT ${ui + 1}</span><h2 style="font-size:24px">${esc(u.t)}</h2>
+      <p style="font-size:14px;font-weight:700">${u.items.filter(x => x.kind !== 'chat').length} lessons · 1 conversation</p></div>`;
+    u.items.forEach((it, j) => {
+      const n = k++, off = [0, 60, 0, -60][n % 4], isChat = it.kind === 'chat';
+      const state = n < doneN ? 'done' : n === doneN ? (c.doneToday ? 'wait' : 'now') : 'locked';
+      const icon = state === 'done' ? '✓' : state === 'locked' ? '🔒' : state === 'wait' ? '⏰' : isChat ? '💬' : '★';
+      const act = state === 'done' ? `data-act="replay" data-v="${n}"` : state === 'now' ? 'data-act="go" data-v="intro"' : state === 'wait' ? 'data-act="waitmsg"' : 'data-act="lockmsg"';
+      html += `<div class="col center" style="gap:4px;transform:translateX(${off}px)">
+        ${state === 'now' ? '<span class="bubble" style="font-size:16px;padding:6px 12px">Start!</span>' : ''}
+        <button class="node ${state}" ${act} aria-label="${esc(it.t)}: ${state === 'done' ? 'done, tap to practise' : state === 'locked' ? 'locked' : state === 'wait' ? 'unlocks tomorrow' : 'start'}">${icon}</button>
+        <span class="nlabel" style="${state === 'locked' ? 'color:var(--mute)' : ''}">${isChat ? 'Conversation: ' : ''}${esc(it.t)}</span></div>`;
+    });
+  });
+  html += `<div class="card col center" style="width:100%"><img src="${IMG('cheer')}" alt="" style="width:90px"><p style="font-weight:900">More units coming soon</p><p class="mute" style="font-size:14px">From your Sylheti book: weddings, Eid, shopping, Bangladesh trips…</p></div>`;
+  return `<div class="row between"><h1 style="font-size:30px">Your path</h1><span class="pill" style="background:var(--mint);color:var(--green-d)">${doneN} of ${ls.length} done</span></div>
+    <p class="mute">One new lesson a day. Tap a finished one to practise it again.</p>
+    <div class="path">${html}</div>`;
+};
+
+V.intro = () => {
+  const c = cur(), les = nextLesson(), sad = c.missed >= 2 || c.happy < 45;
+  return `
+  <div class="row between"><button class="x" data-act="go" data-v="home" aria-label="Close"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" stroke="#4A5D54" stroke-width="2.5" stroke-linecap="round"/></svg></button>
+  <span class="row" style="gap:6px">${avatar(S, 30)}<span style="font-weight:900">${esc(S.name)}</span></span></div>
+  <div class="col center" style="gap:8px">
+    <p class="bubble">${sad ? 'You came back!' : 'Kita khobor, ' + esc(S.name) + '?'}</p>
+    <div class="pet" style="width:210px;height:210px"><img src="${IMG(sad ? 'back' : pick('talk'))}" alt="Bagha" style="width:176px"></div>
+    <span class="label" style="color:var(--green)">${c.doneToday ? 'BONUS ROUND' : (les.kind === 'chat' ? 'CONVERSATION · ' : 'TODAY’S LESSON · ') + (c.streak ? 'DAY ' + (c.streak + 1) : 'DAY 1')}</span>
+    <h1 style="font-size:36px">${esc(les.t)}</h1>
+    <p class="mute">${les.ids.length} phrases · about 3 minutes</p>
+  </div>
+  <div class="col" style="gap:8px"><span class="label">${les.kind === 'chat' ? 'A REAL CHAT WITH ' + esc(les.who.toUpperCase()) + ' · YOU’LL SAY' : 'YOU’LL LEARN TO SAY'}</span>
+    ${(les.kind === 'chat' ? [...new Set(les.lines.filter(l => l[0] === 'you').map(l => l[1]))] : les.ids).map((id, i) => `<div class="learn"><b>${i + 1}</b>${esc(enOf(id))}</div>`).join('')}</div>
+  <div class="row" style="justify-content:center"><span class="pill" style="background:#FFF1C9;color:#5A3A10;align-self:center">+${c.doneToday ? 5 : sad ? 15 : 12}% happiness for Bagha</span></div>
+  <button class="btn yellow cta" data-act="start" style="font-size:20px;min-height:60px;margin-top:auto">Let’s go!</button>`;
+};
+
+V.learners = () => `
+  <div class="row"><button class="x" data-act="go" data-v="home" aria-label="Back"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" stroke="#4A5D54" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h1 style="font-size:30px">Who’s learning?</h1></div>
+  <p class="mute">Each learner has their own Bagha, streak and lessons.</p>
+  <div class="col">${ALL.profiles.map(p => { const c = cur(p), m = mood(c, p); return `
+    <button class="prof ${p === S ? 'on' : ''}" data-act="switch" data-v="${p.id}">${avatar(p, 46)}
+      <span class="col" style="gap:2px;flex:1"><span style="font-weight:900;font-size:18px">${esc(p.name)}</span>
+      <span class="mute" style="font-size:13px">${p.track === 'kids' ? 'Child' : 'Grown-up'}${p.age ? ' · ' + esc(p.age) : ''} · ${c.streak}-day streak</span>
+      <span class="bar" style="height:6px"><i style="width:${c.happy}%;background:${moodColor(c.happy)}"></i></span></span>
+      <img src="${IMG(m.img)}" alt="${esc(p.name)}’s Bagha: ${esc(m.t)}"></button>`; }).join('')}</div>
+  <button class="btn ghost" data-act="ob" data-v="who">+ Add a learner</button>`;
+
+// score panel on the home screen: today's score, average and the last 7 days
+const homeScore = (c) => {
+  const main = d => { const xs = S.scores.filter(x => x.d === d); return xs.find(x => !x.bonus) || xs[0]; };
+  const t = main(c.t), bon = S.scores.filter(x => x.d === c.t && x !== t);
+  const days = [...new Set(S.scores.map(x => x.d))].map(main);
+  const avg = days.length ? Math.round(days.reduce((n, x) => n + x.sc / x.of, 0) / days.length * 100) : null;
+  const bars = [6,5,4,3,2,1,0].map(i => { const x = main(c.t - i), h = x ? Math.max(12, Math.round(x.sc / x.of * 100)) : 8;
+    return `<span class="sbar"><i style="height:${h}%;background:${x ? (x.sc === x.of ? 'var(--green)' : x.sc >= x.of / 2 ? 'var(--orange)' : 'var(--red)') : 'var(--line)'}"></i><b>${esc(new Date((c.t - i) * 864e5).toLocaleDateString('en-GB', {weekday:'narrow', timeZone:'UTC'}))}</b></span>`; }).join('');
+  return `<button class="card row" data-act="go" data-v="streak" style="border:0;text-align:left;width:100%;gap:14px;align-items:stretch">
+    <div class="col" style="gap:2px;flex:1"><span class="label">TODAY’S SCORE</span>
+      <span class="big" style="font-size:40px;line-height:1.1;color:${t ? (t.sc === t.of ? 'var(--green)' : 'var(--rust)') : 'var(--mute)'}">${t ? t.sc + '/' + t.of : '–'}</span>
+      <span class="mute" style="font-size:13px">${t ? (bon.length ? 'Bonus: ' + bon.map(x => x.sc + '/' + x.of).join(', ') : t.sc === t.of ? 'Full marks!' : 'Beat it in the bonus round') : 'Finish today’s lesson to score'}${avg != null ? ' · average ' + avg + '%' : ''}</span></div>
+    <div class="sbars" aria-label="Scores for the last 7 days">${bars}</div>
+  </button>`;
+};
+V.home = () => {
+  const c = cur(), m = mood(c), ls = LESSONS[S.track], next = nextLesson();
+  const recCount = next.ids.filter(hasAudio).length;
+  return `
+  <div class="row between"><div><h1 style="font-size:28px">Hi ${esc(S.name)}</h1><span class="mute" style="font-size:13px">${esc(dayName(c.t))}${ALL.offset ? ' (test)' : ''}</span></div>
+  <button class="chip row" data-act="go" data-v="learners" style="gap:0;padding:4px 10px 4px 4px;background:#fff" aria-label="Switch learner">${ALL.profiles.slice(0, 3).map((p, i) => `<span style="margin-left:${i ? -10 : 0}px;border:2px solid #fff;border-radius:50%">${avatar(p, 30)}</span>`).join('')}<span style="margin-left:6px">Switch</span></button></div>
+  <div class="pet" style="width:200px;height:200px"><img src="${IMG(pick(m.img))}" alt="Bagha: ${esc(m.t)}" style="width:162px"></div>
+  <div class="col center" style="gap:2px"><h2 style="font-size:26px">${esc(m.t)}</h2><p class="mute">${esc(m.m)}</p></div>
+  ${c.doneToday ? `
+  <div class="lcard" style="background:#FFC845;color:#3B2314">
+    <div class="col" style="gap:6px;flex:1">
+      <span class="label" style="color:#5A3A10">BONUS ROUND</span>
+      <h3 style="font-size:26px">${S.lastScore != null && S.lastScore < (S.lastQs || 4) ? 'Can you get ' + (S.lastQs || 4) + ' out of ' + (S.lastQs || 4) + '?' : 'Keep the fun going!'}</h3>
+      <p style="font-weight:700;font-size:14px">${S.lastScore != null ? 'Last time: ' + S.lastScore + ' of ' + (S.lastQs || 4) + ' right' : 'A quick replay of today\u2019s words'}</p>
+      <span class="pill" style="background:#0B7A55;color:#fff">+5% happiness for Bagha</span>
+    </div>
+    <span class="lpet"><img src="${IMG(pick('cheer', 7))}" alt=""></span>
+  </div>
+  <button class="btn" data-act="go" data-v="intro">Play bonus round</button>` : `
+  <div class="lcard" style="background:#0B7A55;color:#fff">
+    <div class="col" style="gap:6px;flex:1">
+      <span class="label" style="color:#CDEBDD">${c.missed >= 2 ? 'BAGHA NEEDS YOU' : 'UNIT ' + (next.unit + 1) + ' · ' + (next.kind === 'chat' ? 'CONVERSATION' : 'TODAY\u2019S LESSON')}</span>
+      <h3 style="font-size:26px">${esc(next.t)}</h3>
+      <p style="font-weight:700;font-size:14px;color:#E3F4EC">${next.ids.length} phrases · 3 minutes${recCount < next.ids.length ? ' · ' + recCount + ' of ' + next.ids.length + ' recorded' : ''}</p>
+      <span class="pill" style="background:#FFC845;color:#3B2314">+${c.missed >= 2 ? 15 : 12}% happiness for Bagha</span>
+    </div>
+    <span class="lpet"><img src="${IMG(pick('talk', 3))}" alt=""></span>
+  </div>
+  <button class="btn yellow" data-act="go" data-v="intro">${c.missed >= 2 ? 'Cheer him up' : 'Start lesson'}</button>`}
+  ${homeScore(c)}
+  ${c.missed >= 2 ? `<div class="warn">Today's nudge would say: “${esc(m.t)}. ${esc(m.m)}”</div>` : ''}
+  <div class="card">
+    <div class="row between"><span class="label">HAPPINESS</span><span class="big" style="font-size:22px;color:${c.happy>=70?'#2E8A62':c.happy>=45?'#9A6B00':c.happy>=25?'#B34E00':'#5B7590'}">${c.happy}% · ${moodName(c.happy)}</span></div>
+    <div class="bar" style="margin-top:8px"><i style="width:${c.happy}%;background:${moodColor(c.happy)}"></i></div>
+    <p class="mute" style="font-size:12px;margin-top:6px">+12% for each day's lesson · −15% for each day missed</p>
+  </div>
+  <button class="card col" data-act="go" data-v="streak" style="border:0;text-align:left;width:100%">
+    <div class="row between"><span class="row" style="gap:6px"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-3 2-4 2-7 2 1 3 3 3 5 1-2 0-6 0-9z" fill="#F28C28"/></svg><span class="big" style="font-size:22px">${c.streak}-day streak</span></span><span style="font-size:13px;font-weight:800;color:var(--green)">Streak details</span></div>
+    <div class="week">${weekRow(c)}</div>
+  </button>`;
+};
+
+const scoreCard = () => {
+  const by = {}; S.scores.forEach(x => (by[x.d] = by[x.d] || []).push(x));
+  const days = Object.keys(by).map(Number).sort((a, b) => b - a).slice(0, 14);
+  const main = days.map(d => by[d].find(x => !x.bonus) || by[d][0]);
+  const pct = main.length ? Math.round(main.reduce((t, x) => t + x.sc / x.of, 0) / main.length * 100) : 0;
+  const rows = days.map(d => {
+    const m = by[d].find(x => !x.bonus) || by[d][0], bon = by[d].filter(x => x !== m);
+    const good = m.sc === m.of ? 'var(--green)' : m.sc >= m.of / 2 ? '#B34E00' : 'var(--red)';
+    return `<div class="row between" style="padding:10px 0;border-top:1px solid var(--line)">
+      <div><p style="font-weight:900">${esc(d === today() ? 'Today' : d === today() - 1 ? 'Yesterday' : dayName(d))}</p>
+      <p class="mute" style="font-size:13px">${esc(m.t || 'Lesson')}${bon.length ? ' · bonus: ' + bon.map(x => x.sc + '/' + x.of).join(', ') : ''}</p></div>
+      <span style="font-family:'Baloo 2',sans-serif;font-weight:800;font-size:24px;color:${good}">${m.sc}/${m.of}</span></div>`;
+  }).join('');
+  return `<div class="card col" style="gap:0"><div class="row between"><span class="label">DAILY SCORES</span>${main.length ? `<span class="pill" style="background:var(--mint);color:var(--green-d)">Average ${pct}%</span>` : ''}</div>
+    ${rows || '<p class="mute" style="padding-top:8px">Finish today’s lesson and your score will show here.</p>'}</div>`;
+};
+V.streak = () => {
+  const c = cur(); let cells = '';
+  for (let i = 27; i >= 0; i--) {
+    const d = c.t - i; const done = S.done.includes(d);
+    const st = done ? 'background:#F28C28;color:#fff' : i === 0 ? 'border:3px dashed #F28C28;color:#B34E00;background:#fff' : 'background:#E4EAE4;color:#4A5D54';
+    cells += `<div style="${st}">${new Date(d * 864e5).getUTCDate()}</div>`;
+  }
+  return `
+  <div class="row"><button class="x" data-act="go" data-v="home" aria-label="Back"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" stroke="#1B2B24" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg></button><h1 style="font-size:28px">Your streak</h1></div>
+  <div class="card" style="background:#B34E00;color:#fff"><p class="big" style="font-size:48px">${c.streak} days</p><p style="font-weight:800">Your best: ${S.best} days</p></div>
+  <div class="card col"><span class="label">LAST 4 WEEKS</span><div class="grid28">${cells}</div></div>
+  ${scoreCard()}
+  <div class="card row"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true" style="flex:none"><path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z" fill="#0B7A55"/><path d="M8 12l3 3 5-6" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>
+  <p style="font-weight:700"><strong>${S.shields} streak shield${S.shields===1?'':'s'} ready.</strong> A shield saves your streak if you miss one day. You earn one every 7 days.</p></div>`;
+};
+
+V.lesson = () => {
+  const st = L.steps[L.i], id = st.id, p = PH[id], pct = Math.round(L.i / L.steps.length * 100);
+  const top = `<div class="row"><button class="x" data-act="quit" aria-label="Leave lesson"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" stroke="#4A5D54" stroke-width="2.5" stroke-linecap="round"/></svg></button><div class="progress"><i style="width:${pct}%"></i></div><span class="label">${L.i + 1} of ${L.steps.length}</span></div>`;
+  const noAudio = !hasAudio(id) ? `<p class="warn">No recording yet for this phrase. Add one in Studio, or read it aloud for now.</p>` : '';
+  const draft = !recOf(id).rom ? `<span class="tag" style="background:#FFF1C9;color:#6B4200">Draft spelling: family to check</span>` : `<span class="tag">Checked in Studio</span>`;
+  if (st.k === 'listen') return top + `
+    <p class="label" style="color:var(--green)">LISTEN</p>
+    <div class="card col center">
+      <img src="${IMG(pick('talk', L.i))}" alt="Bagha" style="width:140px">
+      <p class="rom">${esc(sayOf(id))}</p>
+      <p style="font-weight:800;font-size:18px">${esc(enOf(id))}</p>
+      <p class="mute" style="font-size:14px">${esc(p.when)}</p>
+      ${draft}
+    </div>${noAudio}
+    <div class="row">${hearBtn(id, 'Play')}${hearBtn(id, 'Slowly', true, 'ghost')}</div>
+    <button class="btn yellow cta" data-act="next" style="margin-top:auto">Next</button>`;
+  if (st.k === 'say') return top + `
+    <p class="label" style="color:var(--green)">SAY IT</p>
+    <h2 style="font-size:28px">Your turn! Say it out loud like Bagha.</h2>
+    <div class="card col center"><p class="rom">${esc(sayOf(id))}</p><p class="mute">${esc(enOf(id))}</p></div>
+    ${hearBtn(id, 'Hear Bagha say it', false, 'ghost')}
+    <div class="taps" aria-label="Times said">${[0,1,2].map(i => `<span class="${i < L.taps ? 'on' : ''}"></span>`).join('')}</div>
+    <button class="btn" data-act="said">${L.taps >= 3 ? 'Great! Said it 3 times' : 'I said it'}</button>
+    <p class="mute" style="font-size:13px;text-align:center">In the real app you'll record yourself and hear it next to Bagha.</p>
+    <button class="btn yellow cta" data-act="next" style="margin-top:auto" ${L.taps ? '' : 'disabled'}>Next</button>`;
+  const nextBtn = (on) => `<button class="btn yellow cta" data-act="next" style="margin-top:auto" ${on ? '' : 'disabled'}>${L.i === L.steps.length - 1 ? 'Finish' : 'Next'}</button>`;
+  if (st.k === 'chat') {
+    const C = L.chat, past = L.steps.slice(0, L.i).filter(x => x.k === 'chat');
+    const bub = (x, live) => x.who === 'them'
+      ? `<div class="msg them"><span class="ava" style="width:34px;height:34px;font-size:15px;background:#7A4FD0">${esc(C.who.charAt(0))}</span><div><p class="rom" style="font-size:21px">${esc(sayOf(x.id))}</p><p class="mute" style="font-size:13px">${esc(enOf(x.id))}</p></div>${hasAudio(x.id) ? `<button class="x" data-act="play" data-v="${x.id}" aria-label="Play" style="background:#fff">🔊</button>` : ''}</div>`
+      : `<div class="msg you"><div><p class="rom" style="font-size:21px;color:#fff">${esc(sayOf(x.id))}</p><p style="font-size:13px;color:#E3F4EC">${esc(enOf(x.id))}</p></div></div>`;
+    const log = past.map(x => bub(x)).join('');
+    if (st.who === 'them') return top + `
+      <p class="label" style="color:var(--green)">CONVERSATION WITH ${esc(C.who.toUpperCase())}</p>
+      <div class="chatlog">${log}${bub(st, true)}</div>
+      <p class="mute" style="text-align:center;font-size:14px">${esc(C.who)} says this. Tap 🔊 to hear it.</p>
+      ${nextBtn(true)}`;
+    const opts = st.opts.map(o => { let cls = ''; if (L.pick) { if (o === st.id) cls = 'right'; else if (o === L.pick) cls = 'wrong'; }
+      return `<button class="opt ${cls}" data-act="pick" data-v="${o}" ${L.pick ? 'disabled' : ''} style="font-family:'Baloo 2',sans-serif;font-size:20px;color:#0B7A55">${esc(sayOf(o))}</button>`; }).join('');
+    return top + `
+      <p class="label" style="color:var(--green)">CONVERSATION WITH ${esc(C.who.toUpperCase())}</p>
+      <div class="chatlog">${log}${L.pick === st.id ? bub(st) : ''}</div>
+      ${L.pick === st.id ? '' : `<div class="card" style="background:#FFF1C9"><span class="label" style="color:#6B4200">YOUR TURN · SAY</span><p style="font-weight:900;font-size:19px">“${esc(enOf(st.id))}”</p></div><div class="col">${opts}</div>`}
+      ${L.pick && L.pick !== st.id ? `<div class="card" style="background:#FFF5F4;color:#8A2318;font-weight:800">Not quite. It’s “${esc(sayOf(st.id))}”.</div>` : ''}
+      ${nextBtn(L.pick)}`;
+  }
+  if (st.k === 'quiz') return top + `
+    <div class="col center" style="margin-top:10px;gap:12px">
+      <div class="pet" style="width:200px;height:200px"><img src="${IMG(pick('cheer'))}" alt="Bagha cheering" style="width:168px"></div>
+      <span class="label" style="color:var(--green)">QUIZ TIME</span>
+      <h1 style="font-size:36px">Let’s see what you remember!</h1>
+      <p class="mute">${L.qs - L.steps.filter(x => x.review).length} quick questions on today’s words${L.steps.some(x => x.review) ? ', plus ' + L.steps.filter(x => x.review).length + ' from earlier lessons' : ''}.</p>
+    </div>
+    <button class="btn yellow cta" data-act="next" style="margin-top:auto">Start the quiz</button>`;
+  const tag = st.review ? `<span class="tag" style="background:#FFF1C9;color:#6B4200;align-self:flex-start">From an earlier lesson</span>` : '';
+  const right = `<div class="card" style="background:#E6F3EC;color:#075C40;font-weight:800">${pick(['Yes! Bagha is proud of you.','Brilliant!','Bagha is doing a happy dance!','Spot on!'])}</div>`;
+  const nextBtnUnused = (on) => `<button class="btn yellow cta" data-act="next" style="margin-top:auto" ${on ? '' : 'disabled'}>${L.i === L.steps.length - 1 ? 'Finish' : 'Next'}</button>`;
+  if (st.k === 'build') {
+    const target = words(id), done = L.checked !== null;
+    const ans = L.built.map((ti, j) => `<button class="tile" data-act="unbuild" data-v="${j}" ${done ? 'disabled' : ''}>${esc(st.tiles[ti])}</button>`).join('');
+    const bank = st.tiles.map((w, ti) => `<button class="tile ${L.built.includes(ti) ? 'used' : ''}" data-act="build" data-v="${ti}" ${L.built.includes(ti) || done ? 'disabled' : ''}>${esc(w)}</button>`).join('');
+    const fb = !done ? '' : L.checked ? right : `<div class="card" style="background:#FFF5F4;color:#8A2318;font-weight:800">Nearly! It’s “${esc(target.join(' '))}”.</div>`;
+    return top + `${tag}
+      <p class="label" style="color:var(--green)">BUILD IT</p>
+      <h2 style="font-size:28px">Tap the words to say “${esc(enOf(id))}”</h2>
+      <div class="answer ${done ? (L.checked ? 'ok' : 'bad') : ''}">${ans || '<span class="mute" style="font-size:14px">Your sentence goes here</span>'}</div>
+      <div class="bank">${bank}</div>${fb}
+      ${done ? nextBtn(true) : `<button class="btn cta" data-act="check" ${L.built.length ? '' : 'disabled'}>Check</button>`}`;
+  }
+  const rev = st.k === 'pickrom';
+  const opts = st.opts.map(o => {
+    let cls = ''; if (L.pick) { if (o === id) cls = 'right'; else if (o === L.pick) cls = 'wrong'; }
+    return `<button class="opt ${cls}" data-act="pick" data-v="${o}" ${L.pick ? 'disabled' : ''} ${rev ? 'style="font-family:\'Baloo 2\',sans-serif;font-size:21px;color:#0B7A55"' : ''}>${esc(rev ? sayOf(o) : enOf(o))}</button>`;
+  }).join('');
+  const fb = L.pick ? (L.pick === id ? right : `<div class="card" style="background:#FFF5F4;color:#8A2318;font-weight:800">Not quite. ${rev ? 'It’s “' + esc(sayOf(id)) + '”.' : 'It means “' + esc(enOf(id)) + '”.'}</div>`) : '';
+  if (rev) return top + `${tag}
+    <p class="label" style="color:var(--green)">HOW DO YOU SAY IT?</p>
+    <h2 style="font-size:28px">“${esc(enOf(id))}”</h2>
+    <div class="col">${opts}</div>${fb}${nextBtn(L.pick)}`;
+  return top + `${tag}
+    <p class="label" style="color:var(--green)">WHAT DOES IT MEAN?</p>
+    <h2 style="font-size:28px">${hasAudio(id) ? 'Listen, then pick what it means' : 'What does this mean?'}</h2>
+    ${hasAudio(id) ? hearBtn(id, 'Hear Bagha', false, 'ghost') : `<div class="card"><p class="rom" style="text-align:center">${esc(sayOf(id))}</p></div>`}
+    <div class="col">${opts}</div>${fb}${nextBtn(L.pick)}`;
+};
+
+V.done = () => {
+  const r = lastResult, c = cur();
+  const img = pick(r.wasSad ? 'back' : c.happy >= 90 ? 'cheer' : 'happy');
+  const title = r.wasSad ? 'You came back!' : 'Well done!';
+  const msg = r.wasSad ? 'Bagha missed you so much. These are happy tears.' : 'Bagha loved learning with you today.';
+  return `
+  <div class="col center" style="padding-top:10px">
+    <div class="pet"><img src="${IMG(img)}" alt="Bagha: ${esc(title)}"></div>
+    <h1 style="font-size:40px">${title}</h1><p class="mute" style="font-size:17px">${msg}</p>
+  </div>
+  <div class="row"><div class="card col center" style="flex:1"><p class="big" style="font-size:30px;color:#B34E00">${c.streak} day${c.streak===1?'':'s'}</p><span class="label">streak</span></div>
+  <div class="card col center" style="flex:1"><p class="big" style="font-size:30px;color:#0B7A55">${L.score}/${L.qs}</p><span class="label">right answers</span></div></div>
+  <button class="chip" data-act="go" data-v="streak" style="align-self:center;background:#fff">Score saved · see your daily scores</button>
+  <div class="card"><div class="row between"><span class="label">HAPPINESS</span><span class="big" style="font-size:20px">${r.before}% → ${r.after}%</span></div><div class="bar" style="margin-top:8px"><i style="width:${r.after}%;background:${moodColor(r.after)}"></i></div></div>
+  ${r.usedShield ? '<div class="warn">Your streak shield saved your streak!</div>' : ''}
+  <div class="card" style="background:#FFC845"><span class="label" style="color:#3B2314">TONIGHT'S CHALLENGE</span><p class="big" style="font-size:22px;margin-top:4px">Say “${esc(sayOf(L.ids[0]))}” to someone at home</p></div>
+  <button class="btn cta" data-act="go" data-v="home" style="margin-top:auto">Finish</button>`;
+};
+
+V.league = () => {
+  const c = cur();
+  const sets = {
+    family: [...ALL.profiles.map(p => [p === S ? p.name + ' (you)' : p.name, 120 * Math.max(1, p.done.length), cur(p).happy, p === S ? 1 : 0]), ['Cousin Aisha', 290, 70], ['Nani', 120, 64]],
+    friends: [['Zayn', 370, 80], ['You', 120 * Math.max(1, S.done.length), c.happy, 1], ['Maryam', 260, 74], ['Ibrahim', 150, 41]]
+  };
+  const rows = sets[leagueTab].slice().sort((a, b) => b[1] - a[1]).map((r, i) => `
+    <div class="lg ${r[3] ? 'me' : ''}"><span class="big" style="width:22px;text-align:center;font-size:20px">${i + 1}</span>
+    <img src="${IMG(r[2] >= 90 ? 'cheer' : r[2] >= 70 ? 'happy' : r[2] >= 45 ? 'waiting' : r[2] >= 25 ? 'sad' : 'tears')}" alt="">
+    <div style="flex:1"><p style="font-weight:900">${r[0]}</p><p class="mute" style="font-size:12px">${r[3] ? 'Your' : r[0] + '’s'} Bagha · ${r[2]}% happy</p><div class="bar" style="height:6px;margin-top:4px"><i style="width:${r[2]}%;background:${moodColor(r[2])}"></i></div></div>
+    <span class="big" style="font-size:18px">${r[1]} XP</span></div>`).join('');
+  return `
+  <div class="row between"><h1 style="font-size:30px">League</h1><span class="mute" style="font-size:13px">Ends Sunday</span></div>
+  <div class="row"><button class="chip ${leagueTab==='family'?'on':''}" data-act="ltab" data-v="family">Family</button><button class="chip ${leagueTab==='friends'?'on':''}" data-act="ltab" data-v="friends">Friends</button></div>
+  <div class="col">${rows}</div>
+  <p class="mute" style="font-size:13px;text-align:center">Sample league: other players are made up. Your row uses your real progress. A live league needs the real app.</p>`;
+};
+
+V.studio = () => {
+  const ids = Object.keys(PH); const done = ids.filter(hasAudio).length;
+  const rows = ids.map(id => {
+    const p = PH[id], r = recOf(id);
+    return `<div class="card col" style="gap:8px">
+      <div class="row between"><span class="label">${p.track === 'kids' ? 'KIDS' : 'GROWN-UP'} · ${esc(p.when)}</span><span class="tag" style="${r.audio ? '' : 'background:#FFF1C9;color:#6B4200'}">${r.audio ? 'Recorded' : 'Not recorded'}</span></div>
+      <p style="font-weight:900;font-size:18px">${esc(p.en)}</p>
+      <label class="label" for="rom-${id}">How it's spelled (edit to match how your family says it)</label>
+      <input type="text" id="rom-${id}" data-rom="${id}" value="${esc(romOf(id))}">
+      <div class="row" style="flex-wrap:wrap">
+        <label class="btn small" style="position:relative">${r.audio ? 'Replace clip' : 'Add clip'}<input class="file" type="file" accept="audio/*" data-file="${id}"></label>
+        ${r.audio ? `<button class="btn small ghost" data-act="play" data-v="${id}">Play</button><button class="btn small ghost" data-act="unrec" data-v="${id}" style="border-color:#B3261E;color:#B3261E">Remove</button>` : ''}
+      </div></div>`;
+  }).join('');
+  return `
+  <h1 style="font-size:30px">Studio</h1>
+  <div class="card col">
+    <p style="font-weight:800">${done} of ${ids.length} phrases recorded</p>
+    <div class="bar"><i style="width:${Math.round(done / ids.length * 100)}%;background:#0B7A55"></i></div>
+    <p class="mute" style="font-size:14px">${store === 'shared' ? 'Clips are saved to the app, so they play on every phone you open it on.' : 'Clips are saved on this phone only.'}</p>
+  </div>
+  <div class="warn">How to record: on iPhone, record the phrase in Voice Memos, tap Share, then Save to Files, then tap Add clip here and pick it. On Android, Add clip lets you record straight away. Say it once clearly, with a second of quiet before and after.</div>
+  <button class="btn ghost" data-act="script">Copy the script for your speaker</button>
+  ${rows}`;
+};
+
+V.test = () => {
+  const c = cur();
+  return `
+  <h1 style="font-size:30px">Demo</h1>
+  <p class="mute">You’re testing an early version of Bagha. Jump days forward to see how Bagha reacts if you keep going, or if you stop.</p>
+  <button class="btn" data-act="go" data-v="feedback" style="background:#173B2E">Send feedback</button>
+  <div class="card col"><span class="label">PRETEND TODAY IS</span><p class="big" style="font-size:24px">${esc(dayName(c.t))}</p>
+  <p class="mute" style="font-size:14px">${esc(S.name)} · Last lesson: ${S.lastDone == null ? 'none yet' : esc(dayName(S.lastDone))} · Happiness ${c.happy}% · Streak ${c.streak}</p></div>
+  <button class="btn yellow" data-act="go" data-v="lock">Send ${esc(S.name)}’s lesson notification</button>
+  <button class="btn" data-act="skip" data-v="1">Skip to tomorrow</button>
+  <button class="btn ghost" data-act="skip" data-v="2">Skip 2 days</button>
+  <button class="btn ghost" data-act="skip" data-v="5">Skip 5 days</button>
+  <button class="btn ghost" data-act="reset" style="border-color:#B3261E;color:#B3261E">Start again from Meet Bagha</button>
+  <p class="mute" style="font-size:13px">Starting again removes every learner on this phone.</p>`;
+};
+
+V.feedback = () => `
+  <div class="row"><button class="x" data-act="go" data-v="test" aria-label="Back"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" stroke="#4A5D54" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h1 style="font-size:30px">Feedback</h1></div>
+  <div class="col center"><div class="pet" style="width:150px;height:150px"><img src="${IMG('talk')}" alt="Bagha listening" style="width:124px"></div>
+  <p class="bubble">What do you think of me?</p></div>
+  <span class="label">HOW MUCH DO YOU LIKE IT?</span>
+  <div class="row" style="justify-content:center;gap:8px">${[1,2,3,4,5].map(n => `<button class="age ${FB.stars >= n ? 'on' : ''}" data-act="star" data-v="${n}" aria-label="${n} out of 5" style="width:56px;min-height:56px;font-size:26px">★</button>`).join('')}</div>
+  <label class="label" for="fbt">WHAT SHOULD WE CHANGE OR ADD?</label>
+  <textarea id="fbt" class="fb" maxlength="1000" placeholder="Anything at all: lessons, Bagha, the words, what you’d pay…">${esc(FB.text)}</textarea>
+  <button class="btn yellow" data-act="sendfb">Send on WhatsApp</button>
+  <button class="btn ghost" data-act="copyfb">Copy my feedback</button>
+  <p class="mute" style="font-size:13px;text-align:center">WhatsApp opens with your message ready. Send it to whoever shared Bagha with you.</p>`;
+let OWNER = false; // only the app's owner (you) sees Studio
+let FB = {stars:0, text:''};
+let lastKey = '';
+function render() {
+  const key = view + (L ? ':' + L.i : '');
+  if (key !== lastKey) { seed++; lastKey = key; }
+  if (!S && !['meet', 'who', 'age', 'name'].includes(view)) view = 'meet';
+  const fn = V[view] || V.home;
+  app.innerHTML = fn();
+  if (view === 'studio' && !OWNER) view = 'home';
+  document.getElementById('t-studio').hidden = !OWNER;
+  const showTabs = ['home', 'path', 'studio', 'league', 'test', 'streak', 'feedback'].includes(view);
+  tabs.style.display = showTabs ? '' : 'none';
+  document.body.classList.toggle('tabs-on', showTabs);
+  app.style.paddingBottom = showTabs ? '96px' : '24px';
+  for (const b of tabs.querySelectorAll('button')) b.classList.toggle('on', b.dataset.v === (view === 'streak' ? 'home' : view));
+}
+
+const shuffle = a => a.slice().sort(() => Math.random() - .5);
+const words = id => sayOf(id).replace(/[?!.,]/g, '').split(/\s+/).filter(Boolean);
+function startLesson(idx) {
+  const ls = LESSONS[S.track], practice = idx != null, n = practice ? idx : lessonNo(), les = ls[n % ls.length];
+  const pool = Object.keys(PH).filter(k => PH[k].track === S.track);
+  const learned = ls.slice(0, Math.min(n, ls.length)).flatMap(l => l.ids).filter(k => !les.ids.includes(k));
+  const others = (id, key) => shuffle(pool.filter(k => k !== id && PH[k][key] !== PH[id][key])).slice(0, 2);
+  const match = id => ({k:'match', id, opts: shuffle([id, ...others(id, 'en')])});
+  const pickrom = id => ({k:'pickrom', id, opts: shuffle([id, ...others(id, 'rom')])});
+  const build = id => { const w = words(id); if (w.length < 2) return pickrom(id);
+    const extra = shuffle(pool.filter(k => k !== id).flatMap(words).filter(x => !w.includes(x)))[0];
+    return {k:'build', id, tiles: shuffle(extra ? [...w, extra] : w)}; };
+  const steps = [];
+  if (les.kind === 'chat') {
+    les.lines.forEach(([who, id]) => steps.push(who === 'them' ? {k:'chat', who, id} : {k:'chat', who, id, opts: shuffle([id, ...others(id, 'rom')])}));
+  } else {
+    // hear and say each phrase, then a quiz: pick what each one means
+    les.ids.forEach(id => steps.push({k:'listen', id}, {k:'say', id}));
+    shuffle(les.ids).forEach(id => steps.push(match(id)));
+  }
+  L = {practice, chat: les.kind === 'chat' ? les : null, track:S.track, title:les.t, ids:les.ids, steps, i:0, taps:0, pick:null, built:[], checked:null, score:0, qs:steps.filter(x => x.opts || x.k === 'build').length};
+  view = 'lesson'; render(); window.scrollTo(0, 0);
+}
+
+function readFile(id, file) {
+  if (!file) return;
+  if (!/^audio\/|^video\/mp4/.test(file.type || 'audio/')) { toast('Please pick an audio clip'); return; }
+  if (file.size > 900000) { toast('That clip is too long. Keep it under about 10 seconds.'); return; }
+  const fr = new FileReader();
+  fr.onload = async () => { await saveRec(id, {audio: fr.result, mime: file.type || 'audio/mp4'}); toast('Clip saved'); render(); };
+  fr.onerror = () => toast('Could not read that file');
+  fr.readAsDataURL(file);
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
+  const a = b.dataset.act, v = b.dataset.v;
+  if (a === 'tab' || a === 'go') { view = v; render(); window.scrollTo(0, 0); }
+  else if (a === 'ob') { OB = {track:null, age:'', name:''}; view = v; render(); window.scrollTo(0, 0); }
+  else if (a === 'obtrack') { OB.track = v; OB.age = ''; view = 'age'; render(); }
+  else if (a === 'obage') { OB.age = v; render(); setTimeout(() => { view = 'name'; render(); const i = document.getElementById('nm'); if (i) i.focus(); }, 250); }
+  else if (a === 'replay') { startLesson(Number(v)); }
+  else if (a === 'waitmsg') { toast('Your next lesson unlocks tomorrow. Bagha says: see you then!'); }
+  else if (a === 'lockmsg') { toast('Finish the lessons before this one to unlock it'); }
+  else if (a === 'star') { FB.stars = Number(v); render(); }
+  else if (a === 'sendfb' || a === 'copyfb') {
+    const ta = document.getElementById('fbt'); if (ta) FB.text = ta.value;
+    const learner = S ? (S.track === 'kids' ? 'Child' : 'Grown-up') + (S.age ? ', ' + S.age : '') : 'not set up';
+    const msg = `Bagha app feedback\nRating: ${FB.stars ? FB.stars + '/5' : 'not given'}\nLearner: ${learner}\nLessons done: ${S ? S.done.length : 0}\n\n${FB.text.trim() || '(no comments)'}`;
+    if (a === 'sendfb') window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank', 'noopener');
+    else { try { navigator.clipboard.writeText(msg).then(() => toast('Copied. Paste it in a message.'), () => toast('Couldn’t copy on this phone')); } catch (e) { toast('Couldn’t copy on this phone'); } }
+  }
+  else if (a === 'obback') { view = view === 'name' ? 'age' : view === 'age' ? 'who' : (S ? 'learners' : 'meet'); render(); }
+  else if (a === 'obname') {
+    const nm = (OB.name || '').trim(); if (!nm) return;
+    const p = Object.assign(fresh(), {name: nm, age: OB.age, track: OB.track, startDay: today()});
+    ALL.profiles.push(p); S = p; save(); OB = null; view = 'hello'; render(); window.scrollTo(0, 0);
+  }
+  else if (a === 'switch') { S = ALL.profiles.find(p => p.id === v) || S; save(); view = 'home'; render(); window.scrollTo(0, 0); toast('Now learning: ' + S.name); }
+  else if (a === 'notif') { view = cur().doneToday ? 'home' : 'intro'; render(); window.scrollTo(0, 0); }
+  else if (a === 'start') startLesson();
+  else if (a === 'play') play(v, false);
+  else if (a === 'slow') play(v, true);
+  else if (a === 'said') { L.taps = Math.min(3, L.taps + 1); render(); }
+  else if (a === 'build') { L.built.push(Number(v)); render(); }
+  else if (a === 'unbuild') { L.built.splice(Number(v), 1); render(); }
+  else if (a === 'check') { const st = L.steps[L.i]; L.checked = L.built.map(ti => st.tiles[ti]).join(' ').toLowerCase() === words(st.id).join(' ').toLowerCase(); if (L.checked) L.score++; render(); }
+  else if (a === 'pick') { L.pick = v; if (v === L.steps[L.i].id) L.score++; render(); }
+  else if (a === 'next') {
+    if (L.i < L.steps.length - 1) { L.i++; L.taps = 0; L.pick = null; L.built = []; L.checked = null; render(); window.scrollTo(0, 0); }
+    else { lastResult = complete(); view = 'done'; render(); window.scrollTo(0, 0); }
+  }
+  else if (a === 'quit') { view = 'home'; L = null; render(); }
+  else if (a === 'ltab') { leagueTab = v; render(); }
+  else if (a === 'skip') { ALL.offset += Number(v); save(); toast('Skipped ' + v + ' day' + (v === '1' ? '' : 's')); render(); }
+  else if (a === 'reset') { ALL = {offset:0, active:null, profiles:[]}; S = null; save(); view = 'meet'; render(); }
+  else if (a === 'unrec') { saveRec(v, {audio: null, mime: null}).then(render); }
+  else if (a === 'script') {
+    const txt = 'Bagha recording script\nSay each phrase once, clearly, the way your family says it. Leave a second of quiet before and after.\n\n' +
+      Object.keys(PH).map((id, i) => (i + 1) + '. ' + PH[id].en + ' (' + PH[id].when + ')\n   Say: ' + romOf(id)).join('\n');
+    navigator.clipboard.writeText(txt).then(() => toast('Script copied'), () => toast('Copy did not work here'));
+  }
+});
+document.addEventListener('input', e => {
+  if (e.target.id === 'fbt') FB.text = e.target.value;
+  if (e.target.id === 'nm') {
+    OB.name = e.target.value; const n = e.target.value.trim();
+    document.getElementById('hi').textContent = n ? 'Hi ' + n + '!' : 'Hi there!';
+    document.getElementById('nmgo').disabled = !n;
+  }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'nm') document.getElementById('nmgo').click(); });
+document.addEventListener('change', e => {
+  const f = e.target.closest('[data-file]'); if (f) { readFile(f.dataset.file, f.files[0]); return; }
+  const r = e.target.closest('[data-rom]');
+  if (r) { const val = r.value.trim(); saveRec(r.dataset.rom, {rom: val && val !== PH[r.dataset.rom].rom ? val : null}).then(() => toast('Spelling saved')); }
+});
+
+render();
+
+// Only the owner (and editors) see Studio.
+(async () => {
+  try { const user = window.claude && window.claude.use ? await window.claude.use('user') : null;
+    OWNER = !!(user && ((await user.isOwner()) || (await user.canEdit()))); } catch (e) { OWNER = false; }
+  render();
+})();
+// Shared storage for recordings, when this view offers it.
+(async () => {
+  try { db = window.claude && window.claude.use ? await window.claude.use('db') : null; } catch (e) { db = null; }
+  if (!db) return;
+  store = 'shared';
+  try {
+    db.collection('phrases').onSnapshot(snap => {
+      const m = {}; for (const d of snap.docs) { const k = d.id || (d.ref && d.ref.id); if (k && PH[k]) m[k] = d.data(); }
+      if (snap.docs.length || !(snap.metadata && snap.metadata.fromCache)) REC = m;
+      const typing = document.activeElement && document.activeElement.matches('input[type=text], textarea');
+      if (!typing) render();
+    }, () => { store = 'local'; });
+  } catch (e) { store = 'local'; }
+  if (view === 'studio') render();
+})();
+}
+</script>
+</body>
+</html>

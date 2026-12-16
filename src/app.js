@@ -49,6 +49,10 @@ import {
 } from './notify.js';
 import { planReminders, reminderCopy } from './reminders.js';
 
+// `npm run build:store` (vite --mode store) is the App Store build: hidden Demo
+// tools and the e2e test hook are switched off there (guideline 2.3.1).
+const DEMO_ALLOWED = import.meta.env.MODE !== 'store';
+
 const storage = window.localStorage;
 let ALL = loadAll(storage);
 let S = ALL.profiles.find((p) => p.id === ALL.active) || ALL.profiles[0] || null;
@@ -70,6 +74,7 @@ let wiggle = false;
 let reviewPick = null;
 let obFrom = null;
 let notifyFrom = null;
+let prevView = null;
 
 const app = document.getElementById('app');
 const tabs = document.getElementById('tabs');
@@ -197,6 +202,7 @@ async function applyReminder() {
 }
 
 function go(v) {
+  if (v !== view) prevView = view;
   view = v;
   render();
   window.scrollTo(0, 0);
@@ -901,7 +907,7 @@ V.test = () => {
 };
 
 V.feedback = () => `
-  <div class="row"><button class="x" data-act="go" data-v="${ALL.dev ? 'test' : 'support'}" aria-label="Back">${backSvg()}</button><h1 style="font-size:30px">Feedback</h1></div>
+  <div class="row"><button class="x" data-act="go" data-v="${prevView === 'test' ? 'test' : 'support'}" aria-label="Back">${backSvg()}</button><h1 style="font-size:30px">Feedback</h1></div>
   <div class="col center"><div class="pet" style="width:150px;height:150px"><img src="${IMG('talk')}" alt="Bagha listening" style="width:124px"></div>
   <p class="bubble">What do you think of me?</p></div>
   <span class="label">HOW MUCH DO YOU LIKE IT?</span>
@@ -1199,6 +1205,7 @@ function sendWhatsApp() {
 }
 
 function unlockDev() {
+  if (!DEMO_ALLOWED) return;
   ALL.dev = true;
   save();
   toast('Demo tools unlocked');
@@ -1583,6 +1590,7 @@ document.addEventListener('change', (e) => {
 });
 
 function exposeTest() {
+  if (!DEMO_ALLOWED) return;
   const q = new URLSearchParams(location.search);
   if (q.has('e2e') || storage.getItem('bagha-e2e')) {
     window.__bagha = {
@@ -1656,7 +1664,12 @@ export function resume() {
 export function boot() {
   exposeTest();
   const q = new URLSearchParams(location.search);
-  if (q.get('dev') === '1') {
+  if (!DEMO_ALLOWED && ALL.dev) {
+    ALL.dev = false;
+    ALL.offset = 0;
+    save();
+  }
+  if (DEMO_ALLOWED && q.get('dev') === '1') {
     ALL.dev = true;
     save();
   }

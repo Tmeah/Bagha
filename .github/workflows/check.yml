@@ -1,0 +1,43 @@
+name: Check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    name: Test and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+      - name: Preview and screenshots
+        run: |
+          npm run preview &
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:4173 >/dev/null; then break; fi
+            sleep 1
+          done
+          BAGHA_URL=http://127.0.0.1:4173/?e2e=1 npm run screenshots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bagha-screens
+          path: screenshots
+          if-no-files-found: ignore

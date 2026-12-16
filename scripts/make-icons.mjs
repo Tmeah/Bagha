@@ -40,7 +40,7 @@ run([
 copyFileSync(join(resources, 'icon.png'), join(root, 'public/icon.png'));
 copyFileSync(join(resources, 'splash.png'), join(root, 'resources/splash-dark.png'));
 
-const iosIcon = join(root, 'ios/App/App/Assets.xcassets/AppIcon.appiconset/oscar.g@example.net');
+const iosIcon = join(root, 'ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png');
 if (existsSync(dirname(iosIcon))) {
   copyFileSync(join(resources, 'icon.png'), iosIcon);
 }

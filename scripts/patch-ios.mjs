@@ -56,12 +56,12 @@ if (existsSync(pbx)) {
 
 const iconDir = join(root, 'ios/App/App/Assets.xcassets/AppIcon.appiconset');
 if (existsSync(iconDir) && existsSync(iconSrc)) {
-  copyFileSync(iconSrc, join(iconDir, 'oscar.g@example.net'));
+  copyFileSync(iconSrc, join(iconDir, 'AppIcon-512@2x.png'));
   writeFileSync(
     join(iconDir, 'Contents.json'),
     JSON.stringify(
       {
-        images: [{ filename: 'oscar.g@example.net', idiom: 'universal', platform: 'ios', size: '1024x1024' }],
+        images: [{ filename: 'AppIcon-512@2x.png', idiom: 'universal', platform: 'ios', size: '1024x1024' }],
         info: { author: 'xcode', version: 1 },
       },
       null,

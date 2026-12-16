@@ -27,7 +27,10 @@ async function gotoView(page, view) {
   await page.waitForTimeout(200);
 }
 
-const browser = await chromium.launch();
+// BAGHA_BROWSER_CHANNEL=msedge (or chrome) uses an installed browser instead of
+// Playwright's downloaded Chromium.
+const channel = process.env.BAGHA_BROWSER_CHANNEL;
+const browser = await chromium.launch(channel ? { channel } : {});
 const context = await browser.newContext({
   viewport: { width: 390, height: 844 },
   deviceScaleFactor: 2,

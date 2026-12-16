@@ -109,6 +109,15 @@ This project does not submit to App Review. When someone does:
 - **Made for Kids / COPPA.** No ads, no tracking, no third-party analytics. Keep it that way.
 - **Support URL.** App Review wants a support URL; the in-app Support screen is not enough on its own.
 
+## App Store preparation
+
+- `docs/ios/APP_STORE_LISTING.md`: name, subtitle, description, keywords, age rating and privacy answers (draft)
+- `docs/ios/REVIEW_NOTES.md`: notes for App Review and likely questions
+- `docs/ios/SCREENSHOTS_PLAN.md`: screenshot set; `npm run screenshots:store` renders 1320×2868 drafts
+- `docs/privacy.html`, `docs/support.html`: public pages to host (GitHub Pages from `main` → `/docs`, once a human decides to). Fill in the support email first.
+- `npm run build:store`: App Store build without the hidden Demo tools. Use it for submission.
+- `ios/App/App/PrivacyInfo.xcprivacy`: privacy manifest (no tracking, no data collected)
+
 ## Content
 
-See [CONTENT.md](CONTENT.md). Do not add phrases without a native speaker.
+See [CONTENT.md](CONTENT.md) and the open questions in [docs/CONTENT_GAPS.md](docs/CONTENT_GAPS.md). Do not add phrases without a native speaker.

@@ -975,9 +975,9 @@ V.privacy = () => `
     <ul>
       <li>Learner names, ages, tracks and progress (streaks, scores, happiness)</li>
       <li>Your reminder time and sound preference</li>
-      <li>Optional audio clips you add in Studio</li>
+      <li>Optional audio clips and spellings a grown-up adds in Family studio</li>
     </ul>
-    <p>This lives in on-device storage. Deleting a learner, resetting progress, or deleting the app removes it.</p>
+    <p>This lives in on-device storage and is not sent to us. Deleting a learner, resetting progress, or deleting the app removes it.</p>
     <h2>What we do not collect</h2>
     <ul>
       <li>No sign-in, no email, no analytics, no advertising</li>
@@ -987,10 +987,10 @@ V.privacy = () => `
     <h2>Notifications</h2>
     <p>Daily reminders are scheduled on this iPhone with local notifications. They are not push messages from a server. You can turn them off in Settings or in iOS Settings.</p>
     <h2>Leaving the app</h2>
-    <p>Sending feedback opens WhatsApp with a message you wrote. That is optional, sits behind a grown-up gate, and is not required to use Bagha.</p>
+    <p>Sending feedback is optional and sits behind the grown-up check. It opens WhatsApp with a message for you to check before sending: your star rating, your comments, child or grown-up, age band, and number of lessons done. Nothing is sent unless you send it in WhatsApp.</p>
     <h2>Children</h2>
-    <p>Settings, Studio, and outgoing links sit behind a simple grown-up gate. Bagha is meant for UK families learning together, not as a social network.</p>
-    <p>Questions: use Support in Settings.</p>
+    <p>Settings, Family studio and the WhatsApp link sit behind a grown-up check. Bagha is meant for families learning together, not as a social network.</p>
+    <p>Questions: use Support in Settings. The full policy is linked from Bagha’s App Store page.</p>
   </div>`;
 
 V.support = () => `

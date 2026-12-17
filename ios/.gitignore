@@ -1,0 +1,13 @@
+App/Pods
+App/App/public
+App/build
+App/AuthKey.p8
+App/vendor
+App/.bundle
+DerivedData
+*.xcuserstate
+xcuserdata
+App/fastlane/report.xml
+App/fastlane/Preview.html
+App/fastlane/test_output
+App/fastlane/README.md

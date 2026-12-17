@@ -1,0 +1,83 @@
+name: TestFlight (internal)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testflight-internal
+  cancel-in-progress: false
+
+jobs:
+  testflight:
+    name: Build and upload to TestFlight
+    runs-on: macos-14
+    timeout-minutes: 60
+    env:
+      FASTLANE_SKIP_UPDATE_CHECK: 1
+      FASTLANE_HIDE_CHANGELOG: 1
+      # Secrets are passed through env. Do not echo them.
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+      ASC_TEAM_ID: ${{ secrets.ASC_TEAM_ID }}
+    steps:
+      - name: Check secrets exist
+        run: |
+          missing=0
+          for name in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8 ASC_TEAM_ID; do
+            eval "val=\${$name}"
+            if [ -z "$val" ]; then
+              echo "$name is not set"
+              missing=1
+            fi
+          done
+          if [ "$missing" -ne 0 ]; then
+            echo "Add the App Store Connect secrets on this repo, then re-run."
+            exit 1
+          fi
+          echo "Secrets are present (values not printed)."
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install web dependencies
+        run: npm ci
+
+      - name: Web build
+        run: npm test && npm run build
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+          bundler-cache: true
+          working-directory: ios/App
+
+      - name: Write API key
+        run: node scripts/write-asc-key.mjs
+        env:
+          ASC_KEY_PATH: ${{ github.workspace }}/ios/App/AuthKey.p8
+
+      - name: Sync Capacitor iOS
+        run: npx cap sync ios
+
+      - name: Resolve Swift packages
+        working-directory: ios/App
+        run: xcodebuild -resolvePackageDependencies -project App.xcodeproj -scheme App
+
+      - name: Internal TestFlight upload
+        working-directory: ios/App
+        run: bundle exec fastlane ios internal
+        env:
+          ASC_KEY_PATH: ${{ github.workspace }}/ios/App/AuthKey.p8
+          GITHUB_RUN_NUMBER: ${{ github.run_number }}
+
+      - name: Remove API key
+        if: always()
+        run: rm -f ios/App/AuthKey.p8

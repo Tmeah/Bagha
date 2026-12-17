@@ -28,7 +28,7 @@ platform :ios do
       path: 'App.xcodeproj',
       team_id: ENV.fetch('ASC_TEAM_ID'),
       bundle_identifier: 'com.tmeah.bagha',
-      code_sign_identity: 'Apple Distribution'
+      code_sign_identity: 'Apple Development'
     )
 
     build_app(

@@ -27,3 +27,4 @@ ios/App/fastlane/test_output
 .vscode
 coverage
 resources/splash-dark.png
+.ota-bundles/

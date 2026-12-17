@@ -24,6 +24,12 @@
     },
     "LocalNotifications": {
       "iconColor": "#0B7A55"
+    },
+    "CapacitorUpdater": {
+      "autoUpdate": true,
+      "resetWhenUpdate": true,
+      "updateUrl": "https://ota.baseerah.ai/update/bagha",
+      "statsUrl": ""
     }
   },
   "backgroundColor": "#F3F7F1"

@@ -3,9 +3,10 @@
   "appName": "Bagha",
   "webDir": "dist",
   "ios": {
-    "contentInset": "automatic",
+    "contentInset": "never",
     "preferredContentMode": "mobile",
-    "scheme": "Bagha"
+    "scheme": "Bagha",
+    "backgroundColor": "#F3F7F1"
   },
   "plugins": {
     "SplashScreen": {
@@ -18,10 +19,12 @@
     },
     "StatusBar": {
       "style": "DARK",
-      "backgroundColor": "#F3F7F1"
+      "backgroundColor": "#F3F7F1",
+      "overlaysWebView": true
     },
     "LocalNotifications": {
       "iconColor": "#0B7A55"
     }
-  }
+  },
+  "backgroundColor": "#F3F7F1"
 }

@@ -2,7 +2,9 @@ node_modules
 dist
 playwright-report
 test-results
-screenshots
+# Scratch QA/draft screenshots (root only). Curated App Store shots in
+# docs/app-store/screenshots/ are committed.
+/screenshots/
 .DS_Store
 *.log
 .env

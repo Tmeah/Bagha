@@ -1004,6 +1004,8 @@ V.privacy = () => `
     </ul>
     <h2>Notifications</h2>
     <p>Daily reminders are scheduled on this iPhone with local notifications. They are not push messages from a server. You can turn them off in Settings or in iOS Settings.</p>
+    <h2>App updates</h2>
+    <p>When this iPhone is online, Bagha checks our update server for newer lessons and screens. The check sends only the app and iOS version and a random install number — never names, progress or anything you type. It is not used for analytics or tracking. Offline, Bagha keeps the version it has.</p>
     <h2>Leaving the app</h2>
     <p>Sending feedback is optional and sits behind the grown-up check. It opens WhatsApp with a message for you to check before sending: your star rating, your comments, child or grown-up, age band, and number of lessons done. Nothing is sent unless you send it in WhatsApp.</p>
     <h2>Children</h2>

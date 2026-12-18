@@ -3,9 +3,15 @@
 <plist version="1.0">
 <dict>
 	<!-- Bagha: no tracking, no data collected off the device. Progress stays in
-	     WKWebView local storage on the iPhone. Capacitor's own packages ship their
-	     own privacy manifests for the APIs they use. Keep this in sync with
-	     docs/privacy.html and the App Store privacy answers (docs/ios/). -->
+	     WKWebView local storage on the iPhone. Capacitor core ships its own
+	     privacy manifest. @capgo/capacitor-updater (self-hosted web-bundle
+	     updates from ota.baseerah.ai) ships none, so the required-reason APIs
+	     it calls are declared here, all for the app's own use on the device:
+	       UserDefaults   CA92.1  current/next bundle bookkeeping
+	       FileTimestamp  C617.1  pruning old downloaded bundles in the container
+	       DiskSpace      E174.1  checking there is room before writing a bundle
+	       SystemBootTime 35F9.1  timing a download (elapsed time only)
+	     Keep this in sync with docs/privacy.html and docs/ios/. -->
 	<key>NSPrivacyTracking</key>
 	<false/>
 	<key>NSPrivacyTrackingDomains</key>
@@ -13,6 +19,39 @@
 	<key>NSPrivacyCollectedDataTypes</key>
 	<array/>
 	<key>NSPrivacyAccessedAPITypes</key>
-	<array/>
+	<array>
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryUserDefaults</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>CA92.1</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryFileTimestamp</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>C617.1</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryDiskSpace</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>E174.1</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategorySystemBootTime</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>35F9.1</string>
+			</array>
+		</dict>
+	</array>
 </dict>
 </plist>

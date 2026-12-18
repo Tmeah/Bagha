@@ -2,6 +2,12 @@ name: TestFlight (internal)
 
 on:
   workflow_dispatch:
+    inputs:
+      web_build:
+        description: 'store = App Store build (no hidden Demo tools; use for anything you may submit). dev = keeps Demo tools for family testers.'
+        type: choice
+        options: [store, dev]
+        default: store
 
 permissions:
   contents: read
@@ -49,7 +55,11 @@ jobs:
         run: npm ci
 
       - name: Web build
-        run: npm test && npm run build
+        env:
+          WEB_BUILD: ${{ inputs.web_build }}
+        run: |
+          npm test
+          if [ "$WEB_BUILD" = "dev" ]; then npm run build; else npm run build:store; fi
 
       - name: Sync Capacitor iOS
         run: npx cap sync ios

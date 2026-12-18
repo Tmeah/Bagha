@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 const APP_SLUG = 'bagha';
@@ -39,13 +39,22 @@ if (!/^[A-Za-z0-9._+-]{1,80}$/.test(version)) {
 }
 
 if (!skipBuild) {
-  console.log('Building web bundle...');
-  execFileSync('npm', ['run', 'build'], { cwd: rootDir, stdio: 'inherit' });
+  console.log('Building web bundle (App Store build, no Demo tools)...');
+  // OTA bundles reach App Store users, so they must be the store build (guideline 2.3.1).
+  execFileSync('npm', ['run', 'build:store'], { cwd: rootDir, stdio: 'inherit', shell: process.platform === 'win32' });
 }
 
 const distDir = join(rootDir, 'dist');
 if (!existsSync(join(distDir, 'index.html'))) {
-  console.error('dist/index.html not found. Run npm run build first.');
+  console.error('dist/index.html not found. Run npm run build:store first.');
+  process.exit(1);
+}
+
+// Refuse to ship a dev build (with --skip-build): only it contains the e2e test hook.
+const assetsDir = join(distDir, 'assets');
+const devBuild = existsSync(assetsDir) && readdirSync(assetsDir).some((f) => f.endsWith('.js') && readFileSync(join(assetsDir, f), 'utf8').includes('__bagha'));
+if (devBuild) {
+  console.error('dist/ is a dev build (has the test hook / Demo tools). Run npm run build:store first.');
   process.exit(1);
 }
 

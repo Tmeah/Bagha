@@ -57,11 +57,13 @@ export function loadAll(storage) {
   }
 }
 
+// Returns false when the write failed (storage full or unavailable).
 export function saveAll(storage, all) {
   try {
     storage.setItem(LS_KEY, JSON.stringify(all));
+    return true;
   } catch {
-    /* quota */
+    return false;
   }
 }
 

@@ -8,9 +8,11 @@ import {
   PRAISE,
   REC_KEY,
   agePlan,
+  audioFailMessage,
   daysWord,
   defaultReminder,
   esc,
+  keepLastWord,
   formatTime,
   oneOf,
   pickFace,
@@ -79,9 +81,15 @@ let prevView = null;
 const app = document.getElementById('app');
 const tabs = document.getElementById('tabs');
 
+let warnedStorage = false;
 const save = () => {
   if (S) ALL.active = S.id;
-  saveAll(storage, ALL);
+  if (saveAll(storage, ALL)) warnedStorage = false;
+  else if (!warnedStorage) {
+    // Progress keeps working for this session; tell the family once.
+    warnedStorage = true;
+    toast('This iPhone is full, so progress may not be saved');
+  }
 };
 
 const recOf = (id) => REC[id] || {};
@@ -129,11 +137,19 @@ function play(id, slow) {
   }
   try {
     if (player) player.pause();
-    player = new Audio(a);
-    player.playbackRate = slow ? 0.7 : 1;
-    player.play().catch(() => toast('Tap again to play'));
+    const p = new Audio(a);
+    player = p;
+    p.playbackRate = slow ? 0.7 : 1;
+    // Older WebKit returns undefined from play(); newer returns a promise.
+    const r = p.play();
+    if (r && r.catch)
+      r.catch((err) => {
+        // Only the clip the learner last tapped may complain.
+        const msg = player === p ? audioFailMessage(err) : '';
+        if (msg) toast(msg);
+      });
   } catch {
-    toast('This clip will not play here');
+    toast(audioFailMessage(null));
   }
 }
 
@@ -250,6 +266,8 @@ const ICON = {
   lock: '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="currentColor"/><path d="M8 10.5V8a4 4 0 018 0v2.5" stroke="currentColor" stroke-width="2.4" fill="none"/></svg>',
   chat: '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" fill="currentColor"/></svg>',
   clock: '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="2.4" fill="none"/><path d="M12 7.5V12l3 2" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>',
+  gear: '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4z" stroke="currentColor" stroke-width="2" fill="none"/><path d="M19.4 13.5l1.6 1.2-2 3.4-1.9-.7a7.6 7.6 0 0 1-1.9 1.1l-.3 2H11l-.3-2a7.6 7.6 0 0 1-1.9-1.1l-1.9.7-2-3.4 1.6-1.2a7.4 7.4 0 0 1 0-3l-1.6-1.2 2-3.4 1.9.7a7.6 7.6 0 0 1 1.9-1.1l.3-2h4l.3 2a7.6 7.6 0 0 1 1.9 1.1l1.9-.7 2 3.4-1.6 1.2a7.4 7.4 0 0 1 0 3z" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round"/></svg>',
+  play: '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z" fill="currentColor"/></svg>',
 };
 
 const obTop = (n) =>
@@ -337,7 +355,7 @@ V.lock = () => {
     <button class="notif" data-act="notif">
       <span class="appicon"><img src="img/face.webp" alt=""></span>
       <span class="col" style="gap:2px;flex:1"><span class="row between"><span class="label" style="color:#4A5D54">BAGHA</span><span class="label" style="font-weight:700">now</span></span>
-      <span style="font-weight:900;font-size:16px">${esc(nt.t)}</span><span style="font-size:15px">${esc(nt.b)}</span></span>
+      <span style="font-weight:900;font-size:16px">${keepLastWord(nt.t)}</span><span style="font-size:15px">${esc(nt.b)}</span></span>
     </button>
     <p style="margin-top:auto;font-weight:800;opacity:.85">This is a preview of Bagha’s reminder</p>
     <button class="chip" data-act="go" data-v="home" style="margin-top:12px;background:rgba(255,255,255,.18);color:#fff">Open the app</button>
@@ -490,13 +508,13 @@ V.home = () => {
   const reviewIds = learnedIdsOf(S);
   const recCount = next ? next.ids.filter(hasAudio).length : 0;
   return `
-  <div class="row between"><div><h1 style="font-size:28px">Hi ${esc(S.name)}</h1><span class="mute" style="font-size:13px">${esc(dayName(c.t))}${ALL.offset ? ' (test)' : ''}</span></div>
-  <span class="row" style="gap:6px">
-    <button class="chip row" data-act="go" data-v="learners" style="gap:0;padding:4px 10px 4px 4px;background:#fff" aria-label="Switch learner">${ALL.profiles
+  <div class="row between" style="align-items:flex-start"><div style="flex:1;min-width:0;padding-top:2px"><h1 style="font-size:${S.name.length > 9 ? 24 : 28}px">Hi ${esc(S.name)}</h1><span class="mute" style="font-size:13px">${esc(dayName(c.t))}${ALL.offset ? ' (test)' : ''}</span></div>
+  <span class="row" style="gap:6px;flex:none">
+    <button class="chip surface row" data-act="go" data-v="learners" style="gap:0;padding:4px 12px 4px 5px" aria-label="Switch learner">${ALL.profiles
       .slice(0, 3)
       .map((p, i) => `<span style="margin-left:${i ? -10 : 0}px;border:2px solid #fff;border-radius:50%">${avatar(p, 30)}</span>`)
       .join('')}<span style="margin-left:6px">Switch</span></button>
-    <button class="chip" data-act="settings" aria-label="Settings" style="background:#fff;width:44px;padding:0;font-size:20px">⚙</button>
+    <button class="chip surface icon" data-act="settings" aria-label="Settings">${ICON.gear}</button>
   </span></div>
   <button class="pet ${wiggle ? 'wiggle' : ''}" data-act="pettap" aria-label="Pat Bagha. ${esc(m.t)}" style="border:0;padding:0;width:200px;height:200px"><img src="${IMG(pickFace(wiggle ? (c.doneToday || c.happy >= 70 ? 'cheer' : m.img) : m.img, seed))}" alt="" style="width:162px"></button>
   <div class="col center" style="gap:2px"><h2 style="font-size:26px">${esc(m.t)}</h2><p class="mute">${esc(m.m)}</p></div>
@@ -750,7 +768,7 @@ V.done = () => {
   </div>
   <div class="row"><div class="card col center" style="flex:1"><p class="big" style="font-size:30px;color:#B34E00">${daysWord(c.streak)}</p><span class="label">streak</span></div>
   <div class="card col center" style="flex:1"><p class="big" style="font-size:30px;color:#0B7A55">${score}</p><span class="label">right answers</span></div></div>
-  <button class="chip" data-act="go" data-v="streak" style="align-self:center;background:#fff">Score saved · see your daily scores</button>
+  <button class="chip surface" data-act="go" data-v="streak" style="align-self:center">Score saved · see your daily scores</button>
   <div class="card"><div class="row between"><span class="label">HAPPINESS</span><span class="big" style="font-size:20px">${r.before}% → ${r.after}%</span></div><div class="bar" style="margin-top:8px"><i style="width:${r.after}%;background:${moodColor(r.after)}"></i></div></div>
   ${r.usedShield ? '<div class="warn">Your streak shield saved your streak!</div>' : ''}
   ${
@@ -844,7 +862,7 @@ V.phrases = () => {
         <div class="col" style="gap:2px;flex:1"><p class="rom" style="font-size:22px">${esc(sayOf(id))}</p>
         <p style="font-weight:800">${esc(enOf(id))}</p>
         <p class="mute" style="font-size:12px">${esc(PH[id].when)}</p></div>
-        <button class="btn small ghost" data-act="play" data-v="${id}" ${hasAudio(id) ? '' : 'disabled'} aria-label="Play “${esc(enOf(id))}”">▶</button>
+        <button class="btn ghost play-btn" data-act="play" data-v="${id}" ${hasAudio(id) ? '' : 'disabled'} aria-label="Play “${esc(enOf(id))}”">${ICON.play}</button>
       </div>`
         )
         .join('')}</div>`
@@ -1251,13 +1269,19 @@ function finishOnboarding() {
 
 function render() {
   const key = view + (L ? ':' + L.i : '');
-  if (key !== lastKey) {
+  const moved = key !== lastKey;
+  if (moved) {
     seed++;
     lastKey = key;
   }
   if (!S && !['meet', 'who', 'age', 'name'].includes(view)) view = 'meet';
   const fn = V[view] || V.home;
   app.innerHTML = fn();
+  if (moved) {
+    app.classList.remove('enter');
+    void app.offsetWidth; // restart the fade
+    app.classList.add('enter');
+  }
   document.getElementById('t-test').hidden = !ALL.dev;
   const tabViews = ['home', 'path', 'phrases', 'league', 'test', 'streak'];
   const showTabs = tabViews.includes(view);

@@ -13,6 +13,7 @@
     "test:watch": "vitest",
     "screenshots": "node scripts/screenshots.mjs",
     "screenshots:store": "node scripts/store-screenshots.mjs",
+    "qa:layout": "node scripts/qa-layout.mjs",
     "icons": "node scripts/make-icons.mjs",
     "cap:sync": "npm run build && npx cap sync ios",
     "ota:publish": "node scripts/ota-publish.mjs"

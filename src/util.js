@@ -97,3 +97,18 @@ export const APP_VERSION = '1.0.0';
 export const BUNDLE_ID = 'com.tmeah.bagha';
 export const LS_KEY = 'bagha-v6';
 export const REC_KEY = 'bagha-rec-v1';
+
+// What to tell the learner when a clip fails to play. Returns '' when nothing
+// should be shown (the clip was simply interrupted by another tap).
+export function audioFailMessage(err) {
+  const name = err && err.name;
+  if (name === 'AbortError') return '';
+  if (name === 'NotAllowedError') return 'Tap again to play';
+  return 'This clip will not play here';
+}
+
+// Escape `s` and glue its last word (often an emoji) to the one before, so a
+// lone "🔥" never wraps onto a line by itself. Returns HTML.
+export function keepLastWord(s) {
+  return esc(s).replace(/ (\S+)$/, '&nbsp;$1');
+}
